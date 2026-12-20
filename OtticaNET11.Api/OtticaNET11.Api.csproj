@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\OtticaNET11.ServiceDefaults\OtticaNET11.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\OtticaNET11.Shared\OtticaNET11.Shared.csproj" />
   </ItemGroup>
 
 </Project>
