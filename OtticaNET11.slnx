@@ -1,1 +1,4 @@
-<Solution />
+<Solution>
+  <Project Path="OtticaNET11.AppHost/OtticaNET11.AppHost.csproj" Id="bb7af20d-f440-45bd-a0eb-164073425e91" />
+  <Project Path="OtticaNET11.ServiceDefaults/OtticaNET11.ServiceDefaults.csproj" />
+</Solution>
