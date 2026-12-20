@@ -1,7 +1,11 @@
 <Solution>
   <Folder Name="/artifact/" />
-  <Folder Name="/deploy/" />
-  <Folder Name="/docs/" />
+  <Folder Name="/deploy/">
+    <File Path="README.md" />
+  </Folder>
+  <Folder Name="/docs/">
+    <File Path="README.md" />
+  </Folder>
   <Folder Name="/Elementi di soluzione/">
     <File Path=".editorconfig" />
     <File Path="Directory.Build.props" />
