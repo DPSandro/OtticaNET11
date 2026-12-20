@@ -13,4 +13,8 @@
     <PackageReference Include="Aspire.Hosting.Dotnet" Version="17.0.2" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\OtticaNET11.Api\OtticaNET11.Api.csproj" />
+  </ItemGroup>
+
 </Project>
