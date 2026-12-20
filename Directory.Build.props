@@ -4,5 +4,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <!-- Sposta tutti i bin/ e obj/ di tutti i progetti dentro la cartella /artifact nella root -->
+      <UseArtifactsOutput>true</UseArtifactsOutput>
+      <ArtifactsPath>$(MSBuildThisFileDirectory)artifact</ArtifactsPath>
   </PropertyGroup>
 </Project>

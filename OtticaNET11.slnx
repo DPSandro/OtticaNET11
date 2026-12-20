@@ -1,4 +1,5 @@
 <Solution>
+  <Folder Name="/artifact/" />
   <Folder Name="/Deploy/" />
   <Folder Name="/Elementi di soluzione/">
     <File Path=".editorconfig" />
@@ -8,9 +9,9 @@
     <File Path="OtticaNET11.Linux.slnf" />
   </Folder>
   <Folder Name="/src/">
+    <Project Path="src/OtticaNET11.Api/OtticaNET11.Api.csproj" />
     <Project Path="src/OtticaNET11.AppHost/OtticaNET11.AppHost.csproj" />
     <Project Path="src/OtticaNET11.ServiceDefaults/OtticaNET11.ServiceDefaults.csproj" />
-    <Project Path="src/OtticaNET11.Api/OtticaNET11.Api.csproj" />
     <Project Path="src/OtticaNET11.Shared/OtticaNET11.Shared.csproj" />
   </Folder>
 </Solution>
