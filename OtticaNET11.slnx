@@ -2,4 +2,5 @@
   <Project Path="OtticaNET11.Api/OtticaNET11.Api.csproj" />
   <Project Path="OtticaNET11.AppHost/OtticaNET11.AppHost.csproj" Id="bb7af20d-f440-45bd-a0eb-164073425e91" />
   <Project Path="OtticaNET11.ServiceDefaults/OtticaNET11.ServiceDefaults.csproj" />
+  <Project Path="OtticaNET11.Shared/OtticaNET11.Shared.csproj" Id="61d46aa9-3bf0-460f-b6b3-aee9bf699fa8" />
 </Solution>
