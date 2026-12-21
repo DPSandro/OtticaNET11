@@ -1,5 +1,12 @@
+using System.Text;
 using Dapper;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
 using Npgsql;
+using OtticaNET11.Api.Common.Security;
+using OtticaNET11.Api.Data;
+using OtticaNET11.Api.Features.Auth;
+using OtticaNET11.Shared.Security;
 using Scalar.AspNetCore;
 
 DefaultTypeMap.MatchNamesWithUnderscores = true;
@@ -10,7 +17,44 @@ builder.AddServiceDefaults();
 builder.AddNpgsqlDataSource("otticanetdb");
 builder.Services.AddOpenApi();
 
+builder.Services.AddSingleton<DbInitializer>();
+builder.Services.AddSingleton<JwtTokenGenerator>();
+
+var jwtSecret = builder.Configuration["Jwt:Secret"]
+    ?? throw new InvalidOperationException("Configurare 'Jwt:Secret' in User Secrets o variabili d'ambiente.");
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = builder.Configuration["Jwt:Issuer"] ?? "OtticaNET11.Api",
+            ValidateAudience = true,
+            ValidAudience = builder.Configuration["Jwt:Audience"] ?? "OtticaNET11.Client",
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSecret)),
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromSeconds(30)
+        };
+    });
+
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy(PolicyNames.SoloTitolare, p => p.RequireRole(Ruoli.Titolare));
+    options.AddPolicy(PolicyNames.AreaClinica, p => p.RequireRole(Ruoli.Titolare, Ruoli.Ottico));
+    options.AddPolicy(PolicyNames.VenditaBase, p => p.RequireRole(Ruoli.Titolare, Ruoli.Ottico, Ruoli.Commesso));
+});
+
 var app = builder.Build();
+
+// Crea tabelle e primo utente Titolare (admin / Admin123!) all'avvio
+using (var scope = app.Services.CreateScope())
+{
+    var dbInit = scope.ServiceProvider.GetRequiredService<DbInitializer>();
+    await dbInit.InitializeAsync();
+}
 
 app.MapDefaultEndpoints();
 
@@ -20,7 +64,9 @@ if (app.Environment.IsDevelopment())
     app.MapScalarApiReference();
 }
 
-// Endpoint di verifica rapida della connessione PostgreSQL tramite Dapper
+app.UseAuthentication();
+app.UseAuthorization();
+
 app.MapGet("/api/health/db", async (NpgsqlDataSource dataSource) =>
 {
     await using var conn = await dataSource.OpenConnectionAsync();
@@ -28,5 +74,7 @@ app.MapGet("/api/health/db", async (NpgsqlDataSource dataSource) =>
     return Results.Ok(new { Status = "Connected", PostgresVersion = version });
 })
 .WithTags("Health");
+
+app.MapAuthEndpoints();
 
 app.Run();
