@@ -4,9 +4,11 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using Npgsql;
+using OtticaNET11.Api.Common.Endpoints;
 using OtticaNET11.Api.Common.Security;
 using OtticaNET11.Api.Data;
 using OtticaNET11.Api.Features.Auth;
+using OtticaNET11.Api.Features.Clienti;
 using OtticaNET11.Api.Features.Utenti;
 using OtticaNET11.Shared.Security;
 using Scalar.AspNetCore;
@@ -98,7 +100,7 @@ app.MapGet("/api/health/db", async (NpgsqlDataSource dataSource) =>
 })
 .WithTags("Health");
 
-app.MapAuthEndpoints();
-app.MapUtentiEndpoints();
+app.MapAllEndpoints();
+
 
 app.Run();

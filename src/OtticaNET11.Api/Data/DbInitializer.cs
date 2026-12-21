@@ -1,3 +1,4 @@
+using System.Reflection;
 using Dapper;
 using Microsoft.AspNetCore.Identity;
 using Npgsql;
@@ -11,37 +12,49 @@ public sealed class DbInitializer(NpgsqlDataSource dataSource, ILogger<DbInitial
     {
         await using var conn = await dataSource.OpenConnectionAsync(ct);
 
-        const string createTablesSql = """
-            CREATE TABLE IF NOT EXISTS utenti (
-                id UUID PRIMARY KEY,
-                username VARCHAR(50) NOT NULL UNIQUE,
-                password_hash TEXT NOT NULL,
-                nome_completo VARCHAR(120) NOT NULL,
-                ruolo VARCHAR(30) NOT NULL,
-                attivo BOOLEAN NOT NULL DEFAULT TRUE,
-                creato_il TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        await conn.ExecuteAsync("""
+            CREATE TABLE IF NOT EXISTS schema_migrations (
+                versione VARCHAR(255) PRIMARY KEY,
+                applicata_il TIMESTAMPTZ NOT NULL DEFAULT NOW()
             );
+            """);
 
-            CREATE TABLE IF NOT EXISTS refresh_tokens (
-                id UUID PRIMARY KEY,
-                utente_id UUID NOT NULL REFERENCES utenti(id) ON DELETE CASCADE,
-                token_hash VARCHAR(128) NOT NULL UNIQUE,
-                scade_il TIMESTAMPTZ NOT NULL,
-                revocato_il TIMESTAMPTZ NULL,
-                creato_il TIMESTAMPTZ NOT NULL DEFAULT NOW()
-            );
+        var assembly = Assembly.GetExecutingAssembly();
+        var migrationResources = assembly.GetManifestResourceNames()
+            .Where(name => name.Contains(".Data.Migrations.") && name.EndsWith(".sql", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(name => name, StringComparer.Ordinal)
+            .ToList();
 
-            CREATE INDEX IF NOT EXISTS idx_refresh_tokens_utente ON refresh_tokens(utente_id);
-            """;
+        foreach (var resourceName in migrationResources)
+        {
+            var giaApplicata = await conn.ExecuteScalarAsync<bool>(
+                "SELECT EXISTS(SELECT 1 FROM schema_migrations WHERE versione = @Versione);",
+                new { Versione = resourceName });
 
-        await conn.ExecuteAsync(createTablesSql);
+            if (giaApplicata)
+                continue;
 
-        // Crea il primo utente Titolare se la tabella utenti è vuota
+            await using var stream = assembly.GetManifestResourceStream(resourceName)!;
+            using var reader = new StreamReader(stream);
+            var sql = await reader.ReadToEndAsync(ct);
+
+            await using var tx = await conn.BeginTransactionAsync(ct);
+            await conn.ExecuteAsync(sql, transaction: tx);
+            await conn.ExecuteAsync(
+                "INSERT INTO schema_migrations (versione) VALUES (@Versione);",
+                new { Versione = resourceName },
+                transaction: tx);
+            await tx.CommitAsync(ct);
+
+            logger.LogInformation("Applicata migrazione database: {Migration}", resourceName);
+        }
+
+        // Seed primo utente Titolare se la tabella utenti è vuota
         var utentiCount = await conn.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM utenti;");
         if (utentiCount == 0)
         {
             var hasher = new PasswordHasher<string>();
-            var usernameDefault = "admin";
+            const string usernameDefault = "admin";
             var passwordHash = hasher.HashPassword(usernameDefault, "Admin123!");
 
             await conn.ExecuteAsync(
@@ -58,7 +71,7 @@ public sealed class DbInitializer(NpgsqlDataSource dataSource, ILogger<DbInitial
                     Ruolo = Ruoli.Titolare
                 });
 
-            logger.LogWarning("Creato utente iniziale '{Username}' con ruolo '{Ruolo}'. Cambiare la password al primo accesso!", usernameDefault, Ruoli.Titolare);
+            logger.LogWarning("Creato utente iniziale '{Username}' con ruolo '{Ruolo}'.", usernameDefault, Ruoli.Titolare);
         }
     }
 }

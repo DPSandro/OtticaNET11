@@ -2,14 +2,15 @@ using System.Security.Claims;
 using Dapper;
 using Microsoft.AspNetCore.Identity;
 using Npgsql;
+using OtticaNET11.Api.Common.Endpoints;
 using OtticaNET11.Api.Common.Security;
 using OtticaNET11.Shared.Security;
 
 namespace OtticaNET11.Api.Features.Auth;
 
-public static class AuthEndpoints
+public sealed class AuthEndpoints : IEndpoint
 {
-    public static IEndpointRouteBuilder MapAuthEndpoints(this IEndpointRouteBuilder app)
+    public static void Map(IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/api/auth").WithTags("Autenticazione");
 
@@ -149,7 +150,5 @@ public static class AuthEndpoints
             });
         })
         .RequireAuthorization();
-
-        return app;
     }
 }

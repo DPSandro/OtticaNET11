@@ -2,18 +2,19 @@ using System.Security.Claims;
 using Dapper;
 using Microsoft.AspNetCore.Identity;
 using Npgsql;
+using OtticaNET11.Api.Common.Endpoints;
 using OtticaNET11.Api.Common.Security;
 using OtticaNET11.Shared.Features.Utenti;
 using OtticaNET11.Shared.Security;
 
 namespace OtticaNET11.Api.Features.Utenti;
 
-public static class UtentiEndpoints
+public sealed class UtentiEndpoints : IEndpoint
 {
     private static readonly HashSet<string> RuoliValidi =
         [Ruoli.Titolare, Ruoli.Ottico, Ruoli.Commesso];
 
-    public static IEndpointRouteBuilder MapUtentiEndpoints(this IEndpointRouteBuilder app)
+    public static void Map(IEndpointRouteBuilder app)
     {
         // Gruppo protetto: accessibile solo al Titolare
         var adminGroup = app.MapGroup("/api/utenti")
@@ -126,7 +127,6 @@ public static class UtentiEndpoints
             if (aggiornato is null)
                 return Results.NotFound(new { Message = "Operatore non trovato." });
 
-            // Se l'operatore è stato disattivato, revoca subito i suoi refresh token
             if (!request.Attivo)
             {
                 await conn.ExecuteAsync(
@@ -169,7 +169,7 @@ public static class UtentiEndpoints
             return Results.NoContent();
         });
 
-        // 5. CAMBIO PROPRIA PASSWORD (per qualsiasi operatore autenticato, incluso il primo cambio di admin)
+        // 5. CAMBIO PROPRIA PASSWORD (per qualsiasi operatore autenticato)
         app.MapPost("/api/utenti/cambia-mia-password", async (
             CambiaMiaPasswordRequest request,
             ClaimsPrincipal currentUser,
@@ -208,7 +208,5 @@ public static class UtentiEndpoints
         })
         .WithTags("Gestione Operatori")
         .RequireAuthorization();
-
-        return app;
     }
 }
