@@ -2,10 +2,12 @@ using System.Text;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi;
 using Npgsql;
 using OtticaNET11.Api.Common.Security;
 using OtticaNET11.Api.Data;
 using OtticaNET11.Api.Features.Auth;
+using OtticaNET11.Api.Features.Utenti;
 using OtticaNET11.Shared.Security;
 using Scalar.AspNetCore;
 
@@ -15,7 +17,28 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 builder.AddNpgsqlDataSource("otticanetdb");
-builder.Services.AddOpenApi();
+
+builder.Services.AddOpenApi(options =>
+{
+    options.AddDocumentTransformer((document, context, ct) =>
+    {
+        document.Components ??= new OpenApiComponents();
+        document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
+        document.Components.SecuritySchemes["Bearer"] = new OpenApiSecurityScheme
+        {
+            Type = SecuritySchemeType.Http,
+            Scheme = "bearer",
+            BearerFormat = "JWT",
+            Description = "Inserisci il tuo Access Token JWT"
+        };
+        document.Security ??= [];
+        document.Security.Add(new OpenApiSecurityRequirement
+        {
+            [new OpenApiSecuritySchemeReference("Bearer", document)] = []
+        });
+        return Task.CompletedTask;
+    });
+});
 
 builder.Services.AddSingleton<DbInitializer>();
 builder.Services.AddSingleton<JwtTokenGenerator>();
@@ -76,5 +99,6 @@ app.MapGet("/api/health/db", async (NpgsqlDataSource dataSource) =>
 .WithTags("Health");
 
 app.MapAuthEndpoints();
+app.MapUtentiEndpoints();
 
 app.Run();
