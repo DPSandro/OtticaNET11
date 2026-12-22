@@ -8,6 +8,11 @@ namespace OtticaNET11.Api.Features.Clienti;
 
 public sealed class ClientiEndpoints : IEndpoint
 {
+    private const string SelectColumns = """
+        codcli, dataskcli, nome, cognome, datanasc, codfis, sesso,
+        indirizzo, citta, prov, cap, tel, cel, flag_privacy
+        """;
+
     public static void Map(IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/api/clienti")
@@ -22,8 +27,8 @@ public sealed class ClientiEndpoints : IEndpoint
             if (string.IsNullOrWhiteSpace(q))
             {
                 var recenti = await conn.QueryAsync<ClienteDto>(
-                    """
-                    SELECT codcli, dataskcli, nome, cognome, datanasc, cod_fis, indirizzo, cap, citta, prov, telefono, email
+                    $"""
+                    SELECT {SelectColumns}
                     FROM clienti
                     ORDER BY cognome ASC, nome ASC
                     LIMIT 50;
@@ -33,15 +38,16 @@ public sealed class ClientiEndpoints : IEndpoint
 
             var filtro = $"%{q.Trim()}%";
             var risultati = await conn.QueryAsync<ClienteDto>(
-                """
-                SELECT codcli, dataskcli, nome, cognome, datanasc, cod_fis, indirizzo, cap, citta, prov, telefono, email
+                $"""
+                SELECT {SelectColumns}
                 FROM clienti
                 WHERE cognome ILIKE @Filtro
                    OR nome ILIKE @Filtro
                    OR (cognome || ' ' || nome) ILIKE @Filtro
                    OR (nome || ' ' || cognome) ILIKE @Filtro
-                   OR cod_fis ILIKE @Filtro
-                   OR telefono ILIKE @Filtro
+                   OR codfis ILIKE @Filtro
+                   OR tel ILIKE @Filtro
+                   OR cel ILIKE @Filtro
                 ORDER BY cognome ASC, nome ASC
                 LIMIT 50;
                 """,
@@ -56,8 +62,8 @@ public sealed class ClientiEndpoints : IEndpoint
             await using var conn = await dataSource.OpenConnectionAsync(ct);
 
             var cliente = await conn.QuerySingleOrDefaultAsync<ClienteDto>(
-                """
-                SELECT codcli, dataskcli, nome, cognome, datanasc, cod_fis, indirizzo, cap, citta, prov, telefono, email
+                $"""
+                SELECT {SelectColumns}
                 FROM clienti
                 WHERE codcli = @Codcli;
                 """,
@@ -76,28 +82,29 @@ public sealed class ClientiEndpoints : IEndpoint
 
             await using var conn = await dataSource.OpenConnectionAsync(ct);
 
-            // Riallinea la sequence nel caso siano stati importati record legacy con codcli esplicito
             await conn.ExecuteAsync(
                 "SELECT setval(pg_get_serial_sequence('clienti', 'codcli'), COALESCE((SELECT MAX(codcli) FROM clienti), 0) + 1, false);");
 
             var creato = await conn.QuerySingleAsync<ClienteDto>(
-                """
-                INSERT INTO clienti (dataskcli, nome, cognome, datanasc, cod_fis, indirizzo, cap, citta, prov, telefono, email)
-                VALUES (NOW(), @Nome, @Cognome, @Datanasc, @CodFis, @Indirizzo, @Cap, @Citta, @Prov, @Telefono, @Email)
-                RETURNING codcli, dataskcli, nome, cognome, datanasc, cod_fis, indirizzo, cap, citta, prov, telefono, email;
+                $"""
+                INSERT INTO clienti (dataskcli, nome, cognome, datanasc, codfis, sesso, indirizzo, citta, prov, cap, tel, cel, flag_privacy)
+                VALUES (NOW(), @Nome, @Cognome, @Datanasc, @Codfis, @Sesso, @Indirizzo, @Citta, @Prov, @Cap, @Tel, @Cel, @FlagPrivacy)
+                RETURNING {SelectColumns};
                 """,
                 new
                 {
                     Nome = request.Nome.Trim(),
                     Cognome = request.Cognome.Trim(),
                     request.Datanasc,
-                    CodFis = string.IsNullOrWhiteSpace(request.CodFis) ? null : request.CodFis.Trim().ToUpperInvariant(),
+                    Codfis = string.IsNullOrWhiteSpace(request.Codfis) ? null : request.Codfis.Trim().ToUpperInvariant(),
+                    request.Sesso,
                     Indirizzo = request.Indirizzo?.Trim(),
-                    Cap = request.Cap?.Trim(),
                     Citta = request.Citta?.Trim(),
                     Prov = string.IsNullOrWhiteSpace(request.Prov) ? null : request.Prov.Trim().ToUpperInvariant(),
-                    Telefono = request.Telefono?.Trim(),
-                    Email = request.Email?.Trim().ToLowerInvariant()
+                    Cap = request.Cap?.Trim(),
+                    Tel = request.Tel?.Trim(),
+                    Cel = request.Cel?.Trim(),
+                    request.FlagPrivacy
                 });
 
             return Results.Created($"/api/clienti/{creato.Codcli}", creato);
@@ -112,20 +119,22 @@ public sealed class ClientiEndpoints : IEndpoint
             await using var conn = await dataSource.OpenConnectionAsync(ct);
 
             var aggiornato = await conn.QuerySingleOrDefaultAsync<ClienteDto>(
-                """
+                $"""
                 UPDATE clienti
                 SET nome = @Nome,
                     cognome = @Cognome,
                     datanasc = @Datanasc,
-                    cod_fis = @CodFis,
+                    codfis = @Codfis,
+                    sesso = @Sesso,
                     indirizzo = @Indirizzo,
-                    cap = @Cap,
                     citta = @Citta,
                     prov = @Prov,
-                    telefono = @Telefono,
-                    email = @Email
+                    cap = @Cap,
+                    tel = @Tel,
+                    cel = @Cel,
+                    flag_privacy = @FlagPrivacy
                 WHERE codcli = @Codcli
-                RETURNING codcli, dataskcli, nome, cognome, datanasc, cod_fis, indirizzo, cap, citta, prov, telefono, email;
+                RETURNING {SelectColumns};
                 """,
                 new
                 {
@@ -133,13 +142,15 @@ public sealed class ClientiEndpoints : IEndpoint
                     Nome = request.Nome.Trim(),
                     Cognome = request.Cognome.Trim(),
                     request.Datanasc,
-                    CodFis = string.IsNullOrWhiteSpace(request.CodFis) ? null : request.CodFis.Trim().ToUpperInvariant(),
+                    Codfis = string.IsNullOrWhiteSpace(request.Codfis) ? null : request.Codfis.Trim().ToUpperInvariant(),
+                    request.Sesso,
                     Indirizzo = request.Indirizzo?.Trim(),
-                    Cap = request.Cap?.Trim(),
                     Citta = request.Citta?.Trim(),
                     Prov = string.IsNullOrWhiteSpace(request.Prov) ? null : request.Prov.Trim().ToUpperInvariant(),
-                    Telefono = request.Telefono?.Trim(),
-                    Email = request.Email?.Trim().ToLowerInvariant()
+                    Cap = request.Cap?.Trim(),
+                    Tel = request.Tel?.Trim(),
+                    Cel = request.Cel?.Trim(),
+                    request.FlagPrivacy
                 });
 
             return aggiornato is null

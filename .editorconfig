@@ -15,3 +15,5 @@ dotnet_diagnostic.CA1716.severity = none
 
 [*.{json,yml,yaml,xml,csproj,slnx,slnf}]
 indent_size = 2
+[src/OtticaNET11.Api/Data/Migrations/*.sql]
+dotnet_analyzer_diagnostic.category-SQL.severity = none

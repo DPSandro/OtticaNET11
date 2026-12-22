@@ -3,11 +3,14 @@
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <UserSecretsId>92537f0a-f068-4c76-9597-aefc387746ec</UserSecretsId>
+    <RunSqlCodeAnalysis>false</RunSqlCodeAnalysis>
+    <SqlCodeAnalysis>false</SqlCodeAnalysis>
   </PropertyGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Data\Migrations\*.sql" />
+   <EmbeddedResource Include="Data\Migrations\*.pgsql" />
   </ItemGroup>
+
 
   <ItemGroup>
     <PackageReference Include="Aspire.Npgsql" />

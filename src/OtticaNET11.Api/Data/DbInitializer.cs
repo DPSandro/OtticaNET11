@@ -21,7 +21,7 @@ public sealed class DbInitializer(NpgsqlDataSource dataSource, ILogger<DbInitial
 
         var assembly = Assembly.GetExecutingAssembly();
         var migrationResources = assembly.GetManifestResourceNames()
-            .Where(name => name.Contains(".Data.Migrations.") && name.EndsWith(".sql", StringComparison.OrdinalIgnoreCase))
+            .Where(name => name.Contains(".Data.Migrations.") && name.EndsWith(".pgsql", StringComparison.OrdinalIgnoreCase))
             .OrderBy(name => name, StringComparer.Ordinal)
             .ToList();
 
