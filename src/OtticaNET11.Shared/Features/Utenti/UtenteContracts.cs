@@ -1,13 +1,13 @@
 namespace OtticaNET11.Shared.Features.Utenti;
 
-public sealed record UtenteDto
+using OtticaNET11.Shared.Common;
+public sealed record UtenteDto : AuditableDto
 {
     public Guid Id { get; init; }
     public string Username { get; init; } = string.Empty;
     public string NomeCompleto { get; init; } = string.Empty;
     public string Ruolo { get; init; } = string.Empty;
     public bool Attivo { get; init; }
-    public DateTime CreatoIl { get; init; }
 }
 
 public sealed record CreaUtenteRequest(

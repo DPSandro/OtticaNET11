@@ -10,7 +10,7 @@ public sealed class ClientiEndpoints : IEndpoint
 {
     private const string SelectColumns = """
         codcli, dataskcli, nome, cognome, datanasc, codfis, sesso,
-        indirizzo, citta, prov, cap, tel, cel, flag_privacy
+        indirizzo, citta, prov, cap, tel, cel, flag_privacy,creato_il,aggiornato_il
         """;
 
     public static void Map(IEndpointRouteBuilder app)
@@ -87,8 +87,8 @@ public sealed class ClientiEndpoints : IEndpoint
 
             var creato = await conn.QuerySingleAsync<ClienteDto>(
                 $"""
-                INSERT INTO clienti (dataskcli, nome, cognome, datanasc, codfis, sesso, indirizzo, citta, prov, cap, tel, cel, flag_privacy)
-                VALUES (NOW(), @Nome, @Cognome, @Datanasc, @Codfis, @Sesso, @Indirizzo, @Citta, @Prov, @Cap, @Tel, @Cel, @FlagPrivacy)
+                INSERT INTO clienti (dataskcli, nome, cognome, datanasc, codfis, sesso, indirizzo, citta, prov, cap, tel, cel, flag_privacy, creato_il, aggiornato_il)
+                VALUES (NOW(), @Nome, @Cognome, @Datanasc, @Codfis, @Sesso, @Indirizzo, @Citta, @Prov, @Cap, @Tel, @Cel, @FlagPrivacy, NOW(), NOW())
                 RETURNING {SelectColumns};
                 """,
                 new

@@ -28,7 +28,7 @@ public sealed class UtentiEndpoints : IEndpoint
 
             var utenti = await conn.QueryAsync<UtenteDto>(
                 """
-                SELECT id, username, nome_completo, ruolo, attivo, creato_il
+                SELECT id, username, nome_completo, ruolo, attivo, creato_il,aggiornato_il
                 FROM utenti
                 ORDER BY attivo DESC, nome_completo ASC;
                 """);
@@ -71,9 +71,9 @@ public sealed class UtentiEndpoints : IEndpoint
 
             var creato = await conn.QuerySingleAsync<UtenteDto>(
                 """
-                INSERT INTO utenti (id, username, password_hash, nome_completo, ruolo, attivo)
-                VALUES (@Id, @Username, @PasswordHash, @NomeCompleto, @Ruolo, TRUE)
-                RETURNING id, username, nome_completo, ruolo, attivo, creato_il;
+                INSERT INTO utenti (id, username, password_hash, nome_completo, ruolo, attivo, creato_il, aggiornato_il)
+                VALUES (@Id, @Username, @PasswordHash, @NomeCompleto, @Ruolo, TRUE, NOW(), NOW())
+                RETURNING id, username, nome_completo, ruolo, attivo, creato_il, aggiornato_il; 
                 """,
                 new
                 {
@@ -114,7 +114,7 @@ public sealed class UtentiEndpoints : IEndpoint
                     ruolo = @Ruolo,
                     attivo = @Attivo
                 WHERE id = @Id
-                RETURNING id, username, nome_completo, ruolo, attivo, creato_il;
+                RETURNING id, username, nome_completo, ruolo, attivo, creato_il, aggiornato_il;
                 """,
                 new
                 {

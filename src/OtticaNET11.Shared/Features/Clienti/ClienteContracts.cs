@@ -1,6 +1,7 @@
 namespace OtticaNET11.Shared.Features.Clienti;
 
-public sealed record ClienteDto
+using OtticaNET11.Shared.Common;
+public sealed record ClienteDto : AuditableDto
 {
     public int Codcli { get; init; }
     public DateTime? Dataskcli { get; init; }
