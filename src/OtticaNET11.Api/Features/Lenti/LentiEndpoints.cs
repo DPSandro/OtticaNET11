@@ -133,8 +133,17 @@ public sealed class LentiEndpoints : IEndpoint
         .RequireAuthorization(PolicyNames.SoloTitolare);
     }
 
-    private static LenteContattoDto MapDto(LenteContattoDto baseDto, RefrazioneLentiDto refrazione, CheratometriaDto chera, ParametriLacDto lac) =>
-        baseDto with { Refrazione = refrazione, Cheratometria = chera, Lac = lac };
+    private static LenteContattoDto MapDto(
+        LenteContattoDto baseDto,
+        RefrazioneLentiDto? refrazione,
+        CheratometriaDto? chera,
+        ParametriLacDto? lac) =>
+        baseDto with
+        {
+            Refrazione = refrazione ?? new(),
+            Cheratometria = chera ?? new(),
+            Lac = lac ?? new()
+        };
 
     private static DateTime ToUnspecified(DateTime dt) =>
         DateTime.SpecifyKind(dt == default ? DateTime.Now : dt, DateTimeKind.Unspecified);
@@ -190,4 +199,3 @@ public sealed class LentiEndpoints : IEndpoint
         };
     }
 }
-

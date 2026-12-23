@@ -9,6 +9,7 @@
     <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.2" />
     <!-- ASP.NET Core & ServiceDefaults -->
     <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="17.0.2" />
+    <PackageVersion Include="Aspire.Hosting.Testing" Version="17.0.2" />
     <PackageVersion Include="Aspire.Npgsql" Version="17.0.2" />
     <PackageVersion Include="Dapper" Version="2.1.100" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.1" />

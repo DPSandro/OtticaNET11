@@ -363,3 +363,4 @@ MigrationBackup/
 FodyWeavers.xsd
 # Cartella output centralizzata MSBuild
 artifact/
+*.local.json
