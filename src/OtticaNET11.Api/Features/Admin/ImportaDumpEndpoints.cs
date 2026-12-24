@@ -13,7 +13,8 @@ public sealed class ImportaDumpEndpoints : IEndpoint
         app.MapPost("/api/admin/importa-dump", async (
             IFormFile file,
             NpgsqlDataSource dataSource,
-            CancellationToken ct) =>
+            CancellationToken ct,
+            bool svuotaPrima = false) =>
         {
             if (file is null || file.Length == 0)
                 return Results.BadRequest(new { Message = "Seleziona un file dump .sql valido." });
@@ -47,6 +48,11 @@ public sealed class ImportaDumpEndpoints : IEndpoint
             }
 
             await using var conn = await dataSource.OpenConnectionAsync(ct);
+
+            if (svuotaPrima)
+            {
+                await conn.ExecuteAsync("TRUNCATE TABLE lenti, occhiali, clienti RESTART IDENTITY CASCADE;");
+            }
 
             var clientiImportati = 0;
             var occhialiImportati = 0;

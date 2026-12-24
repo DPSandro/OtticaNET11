@@ -3,6 +3,8 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Aspire.Hosting;
 using Aspire.Hosting.Testing;
+using Dapper;
+using Npgsql;
 using OtticaNET11.Shared.Features.Clienti;
 using OtticaNET11.Shared.Features.Lenti;
 using OtticaNET11.Shared.Features.Occhiali;
@@ -16,9 +18,14 @@ public sealed class GestionaleIntegrationTests : IAsyncLifetime
     private DistributedApplication _app = null!;
     private HttpClient _client = null!;
     private DumpTestSeed _seed = null!;
+    private string _pgConnString = string.Empty;
+    private string? _previousEnv;
 
     public async Task InitializeAsync()
     {
+        _previousEnv = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT");
+        Environment.SetEnvironmentVariable("DOTNET_ENVIRONMENT", "Testing");
+
         _seed = LegacyDumpLoader.LoadSeed();
 
         var appHost = await DistributedApplicationTestingBuilder
@@ -27,10 +34,10 @@ public sealed class GestionaleIntegrationTests : IAsyncLifetime
         _app = await appHost.BuildAsync();
         await _app.StartAsync();
 
-        var pgConnString = await _app.GetConnectionStringAsync("otticanetdb")
+        _pgConnString = await _app.GetConnectionStringAsync("otticanetdb")
             ?? throw new InvalidOperationException("Connection string 'otticanetdb' non trovata.");
 
-        await LegacyDumpLoader.ImportSeedAsync(pgConnString, _seed);
+        await LegacyDumpLoader.ImportSeedAsync(_pgConnString, _seed);
 
         _client = _app.CreateHttpClient("otticanet11-api");
         await AutenticaComeAsync("admin", "Admin123!");
@@ -38,8 +45,19 @@ public sealed class GestionaleIntegrationTests : IAsyncLifetime
 
     public async Task DisposeAsync()
     {
+        if (!string.IsNullOrWhiteSpace(_pgConnString))
+        {
+            await using var conn = new NpgsqlConnection(_pgConnString);
+            await conn.OpenAsync();
+            await conn.ExecuteAsync("""
+                DELETE FROM utenti WHERE username <> 'admin';
+                TRUNCATE TABLE lenti, occhiali, clienti RESTART IDENTITY CASCADE;
+                """);
+        }
+
         _client.Dispose();
         await _app.DisposeAsync();
+        Environment.SetEnvironmentVariable("DOTNET_ENVIRONMENT", _previousEnv);
     }
 
     private async Task AutenticaComeAsync(string username, string password)
@@ -80,19 +98,15 @@ public sealed class GestionaleIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task Commesso_PuoGestireClienti_MaNonPuoCreareSchedeCliniche()
     {
-        // 1. Il Titolare crea un Commesso
         var createRes = await _client.PostAsJsonAsync("/api/utenti",
             new CreaUtenteRequest("commesso.test", "Password123!", "Commesso Prova", Ruoli.Commesso));
         Assert.Equal(HttpStatusCode.Created, createRes.StatusCode);
 
-        // 2. Login come Commesso
         await AutenticaComeAsync("commesso.test", "Password123!");
 
-        // 3. Il Commesso può leggere l'anagrafica clienti (VenditaBase)
         var getClienteRes = await _client.GetAsync($"/api/clienti/{_seed.CodcliAtteso}");
         Assert.Equal(HttpStatusCode.OK, getClienteRes.StatusCode);
 
-        // 4. Il Commesso NON può inserire schede occhiali (AreaClinica -> 403 Forbidden)
         var postOcchialeRes = await _client.PostAsJsonAsync("/api/occhiali", new SalvaOcchialeRequest
         {
             Codcli = _seed.CodcliAtteso,
