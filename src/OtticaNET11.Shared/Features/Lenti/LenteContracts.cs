@@ -61,7 +61,7 @@ public sealed record LenteContattoDto : AuditableDto
 
 public sealed record SalvaLenteContattoRequest(
     int Codcli,
-    int Lnnsk,
+    int? Lnnsk,
     DateTime Lndatask,
     RefrazioneLentiDto Refrazione,
     CheratometriaDto Cheratometria,

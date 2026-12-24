@@ -49,7 +49,7 @@ public sealed class OcchialiEndpoints : IEndpoint
 
         group.MapPost("/", async (SalvaOcchialeRequest req, NpgsqlDataSource dataSource, CancellationToken ct) =>
         {
-            if (req.Codcli <= 0)
+            if (req.Codcli < 0)
                 return Results.BadRequest(new { Message = "Codice cliente non valido." });
 
             await using var conn = await dataSource.OpenConnectionAsync(ct);
@@ -64,11 +64,9 @@ public sealed class OcchialiEndpoints : IEndpoint
             await conn.ExecuteAsync(
                 "SELECT setval(pg_get_serial_sequence('occhiali', 'id'), COALESCE((SELECT MAX(id) FROM occhiali), 0) + 1, false);");
 
-            var progressivo = req.Ocnsk > 0
-                ? req.Ocnsk
-                : await conn.ExecuteScalarAsync<int>(
-                    "SELECT COALESCE(MAX(ocnsk), 0) + 1 FROM occhiali WHERE codcli = @Codcli;",
-                    new { req.Codcli });
+            var progressivo = req.Ocnsk ?? await conn.ExecuteScalarAsync<int>(
+                "SELECT COALESCE(MAX(ocnsk), -1) + 1 FROM occhiali WHERE codcli = @Codcli;",
+                new { req.Codcli });
 
             var parametri = BuildParameters(0, progressivo, req);
 
@@ -110,7 +108,7 @@ public sealed class OcchialiEndpoints : IEndpoint
         {
             await using var conn = await dataSource.OpenConnectionAsync(ct);
 
-            var parametri = BuildParameters(id, req.Ocnsk, req);
+            var parametri = BuildParameters(id, req.Ocnsk ?? 0, req);
 
             var aggiornata = await conn.QuerySingleOrDefaultAsync<OcchialeDto>(
                 $"""
@@ -147,9 +145,9 @@ public sealed class OcchialiEndpoints : IEndpoint
 
     private static object BuildParameters(int id, int progressivo, SalvaOcchialeRequest req)
     {
-        var dataScheda = req.Ocdatask == default
+        var dataScheda = req.Ocdatask is null || req.Ocdatask == default
             ? DateTime.SpecifyKind(DateTime.Now, DateTimeKind.Unspecified)
-            : DateTime.SpecifyKind((DateTime)req.Ocdatask, DateTimeKind.Unspecified);
+            : DateTime.SpecifyKind(req.Ocdatask.Value, DateTimeKind.Unspecified);
 
         return new
         {

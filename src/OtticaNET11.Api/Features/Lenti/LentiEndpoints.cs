@@ -52,7 +52,7 @@ public sealed class LentiEndpoints : IEndpoint
 
         group.MapPost("/", async (SalvaLenteContattoRequest req, NpgsqlDataSource dataSource, CancellationToken ct) =>
         {
-            if (req.Codcli <= 0)
+            if (req.Codcli < 0)
                 return Results.BadRequest(new { Message = "Codice cliente non valido." });
 
             await using var conn = await dataSource.OpenConnectionAsync(ct);
@@ -65,10 +65,8 @@ public sealed class LentiEndpoints : IEndpoint
             await conn.ExecuteAsync(
                 "SELECT setval(pg_get_serial_sequence('lenti', 'id'), COALESCE((SELECT MAX(id) FROM lenti), 0) + 1, false);");
 
-            var progressivo = req.Lnnsk > 0
-                ? req.Lnnsk
-                : await conn.ExecuteScalarAsync<int>(
-                    "SELECT COALESCE(MAX(lnnsk), 0) + 1 FROM lenti WHERE codcli = @Codcli;", new { req.Codcli });
+            var progressivo = req.Lnnsk ?? await conn.ExecuteScalarAsync<int>(
+                "SELECT COALESCE(MAX(lnnsk), -1) + 1 FROM lenti WHERE codcli = @Codcli;", new { req.Codcli });
 
             var righe = await conn.QueryAsync<LenteContattoDto, RefrazioneLentiDto, CheratometriaDto, ParametriLacDto, LenteContattoDto>(
                 $"""
@@ -116,7 +114,7 @@ public sealed class LentiEndpoints : IEndpoint
                 RETURNING {SelectColumns};
                 """,
                 MapDto,
-                BuildParameters(id, req.Lnnsk, req),
+                BuildParameters(id, req.Lnnsk ?? 0, req),
                 splitOn: SplitOn);
 
             var aggiornata = righe.SingleOrDefault();

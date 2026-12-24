@@ -7,7 +7,7 @@ public sealed record OcchialeDto : AuditableDto
     public int Id { get; init; }
     public int Codcli { get; init; }
     public int Ocnsk { get; init; }
-    public DateTime? Ocdatask { get; init; }
+    public DateTime Ocdatask { get; init; }
 
     // --- Refrazione Lontano (OD / OS) ---
     public string? Ocrlodsph { get; init; }
@@ -72,7 +72,7 @@ public sealed record OcchialeDto : AuditableDto
 public sealed record SalvaOcchialeRequest
 {
     public int Codcli { get; init; }
-    public int Ocnsk { get; init; }
+    public int? Ocnsk { get; init; }
     public DateTime? Ocdatask { get; init; }
 
     // --- Refrazione Lontano (OD / OS) ---
