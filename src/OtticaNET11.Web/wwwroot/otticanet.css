@@ -1,0 +1,287 @@
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    font-size: 12px;
+}
+
+html, body {
+    height: 100%;
+    background-color: #B8C4D0;
+    color: #111;
+    overflow-x: hidden;
+}
+
+/* --- LOGIN BOX --- */
+.login-wrapper {
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #2b4c7e 0%, #567ebb 100%);
+}
+
+.login-card {
+    background: #DCE8F5;
+    border: 2px solid #2b4c7e;
+    padding: 20px 24px;
+    width: 340px;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.3);
+}
+
+    .login-card h2 {
+        font-size: 16px;
+        color: #1b365d;
+        margin-bottom: 14px;
+        border-bottom: 1px solid #8faadc;
+        padding-bottom: 6px;
+    }
+
+/* --- LAYOUT PRINCIPALE A 3 FASCE --- */
+.otticanet-shell {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    padding: 4px;
+    gap: 4px;
+}
+
+.fascia {
+    border: 1px solid #6b7b8c;
+    padding: 6px 8px;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.fascia-azzurra {
+    background-color: #C8DCF0;
+}
+
+.fascia-grigia {
+    background-color: #E2E5E9;
+}
+
+.fascia-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.fascia-actions {
+    width: 110px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    border-left: 1px solid #9aa8b6;
+    padding-left: 8px;
+    justify-content: flex-start;
+}
+
+.fascia-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid rgba(0,0,0,0.15);
+    padding-bottom: 4px;
+    margin-bottom: 2px;
+}
+
+.fascia-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #102a43;
+    min-width: 75px;
+}
+
+/* --- RIGHE E CAMPI INPUT --- */
+.form-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.field {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+    .field label {
+        font-weight: 600;
+        color: #222;
+        white-space: nowrap;
+    }
+
+input[type="text"],
+input[type="password"],
+input[type="date"],
+input[type="number"],
+textarea,
+select {
+    background: #FFFFFF;
+    border: 1px solid #7f9db9;
+    padding: 2px 4px;
+    height: 22px;
+    font-size: 12px;
+    color: #000;
+}
+
+    input:focus, textarea:focus, select:focus {
+        outline: none;
+        background-color: #FFFBE6;
+        border-color: #1d4ed8;
+    }
+
+    input[readonly], input:disabled, textarea:disabled {
+        background-color: #F0F2F5;
+        color: #555;
+    }
+
+textarea {
+    height: 44px;
+    resize: none;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 11px;
+}
+
+/* Larghezze standard caselle */
+.w-xs {
+    width: 44px;
+    text-align: center;
+}
+
+.w-sm {
+    width: 62px;
+}
+
+.w-md {
+    width: 110px;
+}
+
+.w-lg {
+    width: 170px;
+}
+
+.w-xl {
+    width: 240px;
+}
+
+/* --- GRIGLIE CLINICHE --- */
+.clinical-grid {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+}
+
+.eye-box {
+    border: 1px solid #9aa8b6;
+    padding: 4px 6px;
+    background: rgba(255,255,255,0.45);
+}
+
+.eye-box-title {
+    font-weight: 700;
+    color: #1b365d;
+    margin-bottom: 3px;
+}
+
+/* --- PULSANTI GESTIONALE --- */
+.btn-legacy {
+    background: linear-gradient(to bottom, #f8fafc 0%, #dce3eb 100%);
+    border: 1px solid #5c6f82;
+    padding: 4px 8px;
+    cursor: pointer;
+    font-weight: 600;
+    color: #111;
+    text-align: center;
+}
+
+    .btn-legacy:hover:not(:disabled) {
+        background: linear-gradient(to bottom, #ffffff 0%, #c8d6e5 100%);
+        border-color: #1d4ed8;
+    }
+
+    .btn-legacy:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+.btn-nav {
+    width: 28px;
+    height: 22px;
+    padding: 0;
+    font-weight: 700;
+}
+
+.btn-danger {
+    color: #991b1b;
+}
+
+/* --- MODALE RICERCA CLIENTI --- */
+.modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+}
+
+.modal-window {
+    background: #DCE8F5;
+    border: 2px solid #2b4c7e;
+    width: 760px;
+    max-height: 80vh;
+    display: flex;
+    flex-direction: column;
+    padding: 8px;
+    gap: 6px;
+}
+
+.table-scroll {
+    overflow-y: auto;
+    max-height: 55vh;
+    background: #fff;
+    border: 1px solid #7f9db9;
+}
+
+.legacy-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+    .legacy-table th {
+        background: #2b4c7e;
+        color: #fff;
+        text-align: left;
+        padding: 4px 6px;
+        position: sticky;
+        top: 0;
+    }
+
+    .legacy-table td {
+        padding: 3px 6px;
+        border-bottom: 1px solid #e2e8f0;
+        cursor: pointer;
+    }
+
+    .legacy-table tr:hover td {
+        background: #dbeafe;
+    }
+
+/* --- BARRA DI STATO INFERIORE --- */
+.status-bar {
+    margin-top: auto;
+    background: #D4DCE4;
+    border: 1px solid #6b7b8c;
+    padding: 3px 8px;
+    display: flex;
+    justify-content: space-between;
+    font-weight: 600;
+    color: #222;
+}

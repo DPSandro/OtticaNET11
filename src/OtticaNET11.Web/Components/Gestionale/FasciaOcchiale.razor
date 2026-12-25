@@ -1,0 +1,117 @@
+<div class="fascia fascia-grigia">
+    <div class="fascia-body">
+        <div class="fascia-header">
+            <span class="fascia-title">Occhiale</span>
+            <div class="field">
+                <label>Scheda</label>
+                <input type="text" class="w-xs" readonly value="@(SchedaCorrente?.Ocnsk.ToString() ?? "Nuova")" />
+                <button class="btn-legacy btn-nav" disabled="@(IndiceCorrente >= Storico.Count - 1)" @onclick="SchedaPrecedente">&lt;</button>
+                <button class="btn-legacy btn-nav" disabled="@(IndiceCorrente <= 0)" @onclick="SchedaSuccessiva">&gt;</button>
+                <span style="color:#444">(@Storico.Count schede)</span>
+            </div>
+            <div class="field">
+                <label>Data</label>
+                <input type="date" disabled="@(!PuoModificare)" @bind="Ocdatask" />
+            </div>
+            <div class="field" style="margin-left:12px">
+                <label>Dom:</label>
+                <label><input type="radio" name="dom" disabled="@(!PuoModificare)" checked="@(Ocrldom == "N" || string.IsNullOrEmpty(Ocrldom))" @onchange='() => Ocrldom = "N"' /> N</label>
+                <label><input type="radio" name="dom" disabled="@(!PuoModificare)" checked="@(Ocrldom == "D")" @onchange='() => Ocrldom = "D"' /> D</label>
+                <label><input type="radio" name="dom" disabled="@(!PuoModificare)" checked="@(Ocrldom == "S")" @onchange='() => Ocrldom = "S"' /> S</label>
+            </div>
+        </div>
+
+        <div class="clinical-grid">
+            <div class="eye-box">
+                <div class="eye-box-title">Lontano — Destro (OD)</div>
+                <div class="form-row">
+                    <div class="field"><label>Sph</label><input type="text" class="w-xs" disabled="@(!PuoModificare)" @bind="Ocrlodsph" /></div>
+                    <div class="field"><label>Cyl</label><input type="text" class="w-xs" disabled="@(!PuoModificare)" @bind="Ocrlodcyl" /></div>
+                    <div class="field"><label>Ax</label><input type="text" class="w-xs" disabled="@(!PuoModificare)" @bind="Ocrlodax" /></div>
+                    <div class="field"><label>Add</label><input type="text" class="w-xs" disabled="@(!PuoModificare)" @bind="Ocrlodadd" /></div>
+                    <div class="field"><label>Dp</label><input type="text" class="w-xs" disabled="@(!PuoModificare)" @bind="Ocrloddp" /></div>
+                    <div class="field"><label>H</label><input type="text" class="w-xs" disabled="@(!PuoModificare)" @bind="Ocrllenh" /></div>
+                    <div class="field"><label>Vs</label><input type="text" class="w-xs" disabled="@(!PuoModificare)" @bind="Ocrlodvs" /></div>
+                </div>
+            </div>
+
+            <div class="eye-box">
+                <div class="eye-box-title">Lontano — Sinistro (OS)</div>
+                <div class="form-row">
+                    <div class="field"><label>Sph</label><input type="text" class="w-xs" disabled="@(!PuoModificare)" @bind="Ocrlossph" /></div>
+                    <div class="field"><label>Cyl</label><input type="text" class="w-xs" disabled="@(!PuoModificare)" @bind="Ocrloscyl" /></div>
+                    <div class="field"><label>Ax</label><input type="text" class="w-xs" disabled="@(!PuoModificare)" @bind="Ocrlosax" /></div>
+                    <div class="field"><label>Add</label><input type="text" class="w-xs" disabled="@(!PuoModificare)" @bind="Ocrlosadd" /></div>
+                    <div class="field"><label>Dp</label><input type="text" class="w-xs" disabled="@(!PuoModificare)" @bind="Ocrlosdp" /></div>
+                    <div class="field"><label>Vs</label><input type="text" class="w-xs" disabled="@(!PuoModificare)" @bind="Ocrlosvs" /></div>
+                </div>
+            </div>
+
+            <div class="field" style="flex:1">
+                <label>Note Lont.</label>
+                <textarea style="width:100%" disabled="@(!PuoModificare)" @bind="Oclnote"></textarea>
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="field"><label>Mont. Marca</label><input type="text" class="w-md" disabled="@(!PuoModificare)" @bind="Ocrlmntmrc" /></div>
+            <div class="field"><label>Mod.</label><input type="text" class="w-sm" disabled="@(!PuoModificare)" @bind="Ocrlmntmod" /></div>
+            <div class="field"><label>Col.</label><input type="text" class="w-sm" disabled="@(!PuoModificare)" @bind="Ocrlmntcol" /></div>
+            <div class="field"><label>Cal.</label><input type="text" class="w-xs" disabled="@(!PuoModificare)" @bind="Ocrlmntcal" /></div>
+            <div class="field"><label>Lenti Marca</label><input type="text" class="w-md" disabled="@(!PuoModificare)" @bind="Ocrllenmrc" /></div>
+            <div class="field"><label>Tipo</label><input type="text" class="w-md" disabled="@(!PuoModificare)" @bind="Ocrllenmod" /></div>
+            <div class="field"><label>Col.</label><input type="text" class="w-sm" disabled="@(!PuoModificare)" @bind="Ocrllencol" /></div>
+            <div class="field"><label>Diam.</label><input type="text" class="w-xs" disabled="@(!PuoModificare)" @bind="Ocrllendia" /></div>
+            <div class="field"><label>Tratt.</label><input type="text" class="w-md" disabled="@(!PuoModificare)" @bind="Ocrllentrat" /></div>
+            <div class="field"><label>Lav.</label><input type="text" class="w-sm" disabled="@(!PuoModificare)" @bind="Ocrllenlav" /></div>
+        </div>
+
+        <div class="clinical-grid">
+            <div class="eye-box">
+                <div class="eye-box-title">Vicino — Destro (OD)</div>
+                <div class="form-row">
+                    <div class="field"><label>Sph</label><input type="text" class="w-xs" disabled="@(!PuoModificare)" @bind="Ocrvodsph" /></div>
+                    <div class="field"><label>Cyl</label><input type="text" class="w-xs" disabled="@(!PuoModificare)" @bind="Ocrvodcyl" /></div>
+                    <div class="field"><label>Ax</label><input type="text" class="w-xs" disabled="@(!PuoModificare)" @bind="Ocrvodax" /></div>
+                    <div class="field"><label>Add</label><input type="text" class="w-xs" disabled="@(!PuoModificare)" @bind="Ocrvodadd" /></div>
+                    <div class="field"><label>Dp</label><input type="text" class="w-xs" disabled="@(!PuoModificare)" @bind="Ocrvoddp" /></div>
+                    <div class="field"><label>H</label><input type="text" class="w-xs" disabled="@(!PuoModificare)" @bind="Ocrvlenh" /></div>
+                </div>
+            </div>
+
+            <div class="eye-box">
+                <div class="eye-box-title">Vicino — Sinistro (OS)</div>
+                <div class="form-row">
+                    <div class="field"><label>Sph</label><input type="text" class="w-xs" disabled="@(!PuoModificare)" @bind="Ocrvossph" /></div>
+                    <div class="field"><label>Cyl</label><input type="text" class="w-xs" disabled="@(!PuoModificare)" @bind="Ocrvoscyl" /></div>
+                    <div class="field"><label>Ax</label><input type="text" class="w-xs" disabled="@(!PuoModificare)" @bind="Ocrvosax" /></div>
+                    <div class="field"><label>Add</label><input type="text" class="w-xs" disabled="@(!PuoModificare)" @bind="Ocrvosadd" /></div>
+                    <div class="field"><label>Dp</label><input type="text" class="w-xs" disabled="@(!PuoModificare)" @bind="Ocrvosdp" /></div>
+                </div>
+            </div>
+
+            <div class="field" style="flex:1">
+                <label>Note Vic.</label>
+                <textarea style="width:100%" disabled="@(!PuoModificare)" @bind="Ocvnote"></textarea>
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="field"><label>Mont. Marca</label><input type="text" class="w-md" disabled="@(!PuoModificare)" @bind="Ocrvmntmrc" /></div>
+            <div class="field"><label>Mod.</label><input type="text" class="w-sm" disabled="@(!PuoModificare)" @bind="Ocrvmntmod" /></div>
+            <div class="field"><label>Col.</label><input type="text" class="w-sm" disabled="@(!PuoModificare)" @bind="Ocrvmntcol" /></div>
+            <div class="field"><label>Cal.</label><input type="text" class="w-xs" disabled="@(!PuoModificare)" @bind="Ocrvmntcal" /></div>
+            <div class="field"><label>Lenti Marca</label><input type="text" class="w-md" disabled="@(!PuoModificare)" @bind="Ocrvlenmrc" /></div>
+            <div class="field"><label>Tipo</label><input type="text" class="w-md" disabled="@(!PuoModificare)" @bind="Ocrvlenmod" /></div>
+            <div class="field"><label>Col.</label><input type="text" class="w-sm" disabled="@(!PuoModificare)" @bind="Ocrvlencol" /></div>
+            <div class="field"><label>Diam.</label><input type="text" class="w-xs" disabled="@(!PuoModificare)" @bind="Ocrvlendia" /></div>
+            <div class="field"><label>Tratt.</label><input type="text" class="w-md" disabled="@(!PuoModificare)" @bind="Ocrvlentrat" /></div>
+            <div class="field"><label>Lav.</label><input type="text" class="w-sm" disabled="@(!PuoModificare)" @bind="Ocrvlenlav" /></div>
+        </div>
+    </div>
+
+    <div class="fascia-actions">
+        <button class="btn-legacy" disabled="@(!PuoModificare || Codcli is null)" @onclick="NuovaScheda">📄 Nuova</button>
+        <button class="btn-legacy" disabled="@(!PuoModificare || Codcli is null)" @onclick="Salva">💾 Salva</button>
+    </div>
+</div>

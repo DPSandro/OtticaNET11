@@ -27,7 +27,7 @@ public sealed class OcchialiEndpoints : IEndpoint
         {
             await using var conn = await dataSource.OpenConnectionAsync(ct);
             var schede = await conn.QueryAsync<OcchialeDto>(
-                $"SELECT {SelectColumns} FROM occhiali WHERE codcli = @Codcli ORDER BY ocdatask DESC, id DESC;",
+                $"SELECT {SelectColumns} FROM occhiali WHERE codcli = @Codcli ORDER BY ocnsk DESC, id DESC;",
                 new { Codcli = codcli });
             return Results.Ok(schede);
         })

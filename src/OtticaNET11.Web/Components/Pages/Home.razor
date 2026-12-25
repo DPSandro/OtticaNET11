@@ -1,7 +1,102 @@
-﻿@page "/"
+@page "/"
+@using OtticaNET11.Web.Components.Gestionale
+@inject SessionAuthState AuthState
+@inject OtticaApiClient Api
 
-<PageTitle>Home</PageTitle>
+<PageTitle>OtticaNET11 — Gestionale Ottica</PageTitle>
 
-<h1>Hello, world!</h1>
+@if (!AuthState.IsAuthenticated)
+{
+    <div class="login-wrapper">
+        <div class="login-card">
+            <h2>OtticaNET 11 — Accesso Operatore</h2>
+            <div style="display:flex; flex-direction:column; gap:10px">
+                <div class="field" style="justify-content:space-between">
+                    <label>Utente:</label>
+                    <input type="text" class="w-lg" @bind="Username" @onkeyup="GestisciInvioLogin" />
+                </div>
+                <div class="field" style="justify-content:space-between">
+                    <label>Password:</label>
+                    <input type="password" class="w-lg" @bind="Password" @onkeyup="GestisciInvioLogin" />
+                </div>
+                @if (!string.IsNullOrEmpty(ErroreLogin))
+                {
+                    <div style="color:#991b1b; font-weight:600">@ErroreLogin</div>
+                }
+                <button class="btn-legacy" style="margin-top:6px; padding:6px" @onclick="EseguiLogin">
+                    🔑 Accedi al Gestionale
+                </button>
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    <div class="otticanet-shell">
+        <FasciaCliente ClienteCorrente="ClienteSelezionato"
+                       IsTitolare="AuthState.IsTitolare"
+                       OnClienteSelezionato="SelezionaCliente"
+                       OnNotifica="MostraMessaggio" />
 
-Welcome to your new app.
+        <FasciaOcchiale Codcli="ClienteSelezionato?.Codcli"
+                        PuoModificare="AuthState.PuoModificareClinica"
+                        OnNotifica="MostraMessaggio" />
+
+        <FasciaLenti Codcli="ClienteSelezionato?.Codcli"
+                     PuoModificare="AuthState.PuoModificareClinica"
+                     OnNotifica="MostraMessaggio" />
+
+        <div class="status-bar">
+            <span>OtticaNET 11 | @(string.IsNullOrEmpty(MessaggioStato) ? "Pronto" : MessaggioStato)</span>
+            <span>
+                Utente: <strong>@AuthState.NomeCompleto</strong> (@AuthState.Ruolo) | DB: OtticaNet
+                <button class="btn-legacy" style="margin-left:10px; padding:1px 6px" @onclick="Esci">Esci</button>
+            </span>
+        </div>
+    </div>
+}
+
+@code {
+    private string Username = "admin";
+    private string Password = "";
+    private string? ErroreLogin;
+    private string? MessaggioStato;
+    private ClienteDto? ClienteSelezionato;
+
+    private async Task GestisciInvioLogin(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+            await EseguiLogin();
+    }
+
+    private async Task EseguiLogin()
+    {
+        ErroreLogin = null;
+        if (await Api.LoginAsync(Username.Trim(), Password))
+        {
+            Password = "";
+            MessaggioStato = "Accesso effettuato. Premi 'Cerca' o inserisci un ID cliente.";
+        }
+        else
+        {
+            ErroreLogin = "Credenziali non valide o API non raggiungibile.";
+        }
+    }
+
+    private void SelezionaCliente(ClienteDto? cliente)
+    {
+        ClienteSelezionato = cliente;
+        MessaggioStato = cliente is null
+            ? "Inserimento nuovo cliente"
+            : $"Caricato cliente #{cliente.Codcli} — {cliente.Cognome} {cliente.Nome}";
+    }
+
+    private void MostraMessaggio(string msg) => MessaggioStato = msg;
+
+    private void Esci()
+    {
+        ClienteSelezionato = null;
+        MessaggioStato = null;
+        AuthState.Logout();
+    }
+}

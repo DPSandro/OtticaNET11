@@ -25,7 +25,7 @@ public sealed class LentiEndpoints : IEndpoint
         {
             await using var conn = await dataSource.OpenConnectionAsync(ct);
             var schede = await conn.QueryAsync<LenteContattoDto, RefrazioneLentiDto, CheratometriaDto, ParametriLacDto, LenteContattoDto>(
-                $"SELECT {SelectColumns} FROM lenti WHERE codcli = @Codcli ORDER BY lndatask DESC, id DESC;",
+                $"SELECT {SelectColumns} FROM lenti WHERE codcli = @Codcli ORDER BY lnnsk DESC, id DESC;",
                 MapDto,
                 new { Codcli = codcli },
                 splitOn: SplitOn);

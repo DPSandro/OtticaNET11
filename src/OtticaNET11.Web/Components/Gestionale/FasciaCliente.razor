@@ -1,0 +1,277 @@
+<div class="fascia fascia-azzurra">
+    <div class="fascia-body">
+        <div class="fascia-header">
+            <span class="fascia-title">Cliente</span>
+            <div class="field">
+                <label>Id</label>
+                <input type="number" class="w-sm" value="@Codcli" @onchange="OnIdChanged" />
+            </div>
+            <div class="field">
+                <label>Data</label>
+                <input type="date" @bind="DataSkCli" />
+            </div>
+            <div class="field">
+                <label>Cognome</label>
+                <input type="text" class="w-lg" @bind="Cognome" />
+            </div>
+            <div class="field">
+                <label>Nome</label>
+                <input type="text" class="w-lg" @bind="Nome" />
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="field">
+                <label>Nato il</label>
+                <input type="date" @bind="DataNasc" />
+            </div>
+            <div class="field">
+                <label>Cod. Fisc.</label>
+                <input type="text" class="w-lg" maxlength="16" style="text-transform:uppercase" @bind="Codfis" />
+            </div>
+            <div class="field">
+                <label><input type="radio" name="sesso" checked="@(!SessoMaschile)" @onchange="() => SessoMaschile = false" /> F</label>
+                <label><input type="radio" name="sesso" checked="@SessoMaschile" @onchange="() => SessoMaschile = true" /> M</label>
+            </div>
+            <div class="field">
+                <label>Indirizzo</label>
+                <input type="text" class="w-xl" @bind="Indirizzo" />
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="field">
+                <label>Città</label>
+                <input type="text" class="w-lg" @bind="Citta" />
+            </div>
+            <div class="field">
+                <label>Prov.</label>
+                <input type="text" class="w-xs" maxlength="2" style="text-transform:uppercase" @bind="Prov" />
+            </div>
+            <div class="field">
+                <label>Cap</label>
+                <input type="text" class="w-sm" maxlength="5" @bind="Cap" />
+            </div>
+            <div class="field">
+                <label>Tel.</label>
+                <input type="text" class="w-md" @bind="Tel" />
+            </div>
+            <div class="field">
+                <label>Cell.</label>
+                <input type="text" class="w-md" @bind="Cel" />
+            </div>
+            <div class="field" style="margin-left:auto">
+                <label><input type="checkbox" @bind="FlagPrivacy" /> Acconsento al trattamento Dati per la Privacy</label>
+            </div>
+        </div>
+    </div>
+
+    <div class="fascia-actions">
+        <button class="btn-legacy" @onclick="ApriRicerca">🔍 Cerca</button>
+        <button class="btn-legacy" @onclick="NuovoCliente">📄 Nuovo</button>
+        <button class="btn-legacy" @onclick="Salva">💾 Salva</button>
+        @if (IsTitolare && Codcli.HasValue)
+        {
+            <button class="btn-legacy btn-danger" @onclick="Elimina">🗑️ Elimina</button>
+        }
+    </div>
+</div>
+
+@if (MostraRicerca)
+{
+    <div class="modal-backdrop" @onclick="() => MostraRicerca = false">
+        <div class="modal-window" @onclick:stopPropagation="true">
+            <div class="form-row">
+                <label><strong>Cerca Cliente (Cognome, Nome, CF, Cellulare o ID):</strong></label>
+                <input type="text" class="w-xl" @bind="FiltroRicerca" @bind:event="oninput" @onkeyup="CercaAsync" placeholder="Digita per filtrare..." />
+                <button class="btn-legacy" @onclick="CercaAsync">Cerca</button>
+                <button class="btn-legacy" style="margin-left:auto" @onclick="() => MostraRicerca = false">Chiudi</button>
+            </div>
+            <div class="table-scroll">
+                <table class="legacy-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Cognome</th>
+                            <th>Nome</th>
+                            <th>Nato il</th>
+                            <th>Città</th>
+                            <th>Cellulare</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var c in RisultatiRicerca)
+                        {
+                            <tr @onclick="() => SelezionaDaLista(c)">
+                                <td>@c.Codcli</td>
+                                <td><strong>@c.Cognome</strong></td>
+                                <td>@c.Nome</td>
+                                <td>@(c.Datanasc?.ToString("dd/MM/yyyy"))</td>
+                                <td>@c.Citta</td>
+                                <td>@c.Cel</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Inject] private OtticaApiClient Api { get; set; } = default!;
+
+    [Parameter] public ClienteDto? ClienteCorrente { get; set; }
+    [Parameter] public bool IsTitolare { get; set; }
+    [Parameter] public EventCallback<ClienteDto?> OnClienteSelezionato { get; set; }
+    [Parameter] public EventCallback<string> OnNotifica { get; set; }
+
+    private int? Codcli;
+    private DateTime DataSkCli = DateTime.Today;
+    private string Nome = "";
+    private string Cognome = "";
+    private DateOnly? DataNasc;
+    private string? Codfis;
+    private bool SessoMaschile;
+    private string? Indirizzo;
+    private string? Citta;
+    private string? Prov;
+    private string? Cap;
+    private string? Tel;
+    private string? Cel;
+    private bool FlagPrivacy;
+
+    private bool MostraRicerca;
+    private string FiltroRicerca = "";
+    private List<ClienteDto> RisultatiRicerca = [];
+
+    protected override void OnParametersSet()
+    {
+        if (ClienteCorrente is not null && ClienteCorrente.Codcli != Codcli)
+        {
+            PopolaCampi(ClienteCorrente);
+        }
+    }
+
+    private void PopolaCampi(ClienteDto c)
+    {
+        Codcli = c.Codcli;
+        DataSkCli = c.Dataskcli ?? DateTime.Today;
+        Nome = c.Nome;
+        Cognome = c.Cognome;
+        DataNasc = c.Datanasc;
+        Codfis = c.Codfis;
+        SessoMaschile = c.Sesso ?? false;
+        Indirizzo = c.Indirizzo;
+        Citta = c.Citta;
+        Prov = c.Prov;
+        Cap = c.Cap;
+        Tel = c.Tel;
+        Cel = c.Cel;
+        FlagPrivacy = c.FlagPrivacy;
+    }
+
+    private async Task NuovoCliente()
+    {
+        Codcli = null;
+        DataSkCli = DateTime.Today;
+        Nome = "";
+        Cognome = "";
+        DataNasc = null;
+        Codfis = null;
+        SessoMaschile = false;
+        Indirizzo = null;
+        Citta = null;
+        Prov = null;
+        Cap = null;
+        Tel = null;
+        Cel = null;
+        FlagPrivacy = false;
+        await OnClienteSelezionato.InvokeAsync(null);
+        await OnNotifica.InvokeAsync("Nuova scheda anagrafica pronta.");
+    }
+
+    private async Task OnIdChanged(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var idCercato) && idCercato >= 0)
+        {
+            var trovato = await Api.GetClienteAsync(idCercato);
+            if (trovato is not null)
+            {
+                PopolaCampi(trovato);
+                await OnClienteSelezionato.InvokeAsync(trovato);
+            }
+            else
+            {
+                await OnNotifica.InvokeAsync($"Cliente ID {idCercato} non trovato.");
+            }
+        }
+    }
+
+    private async Task ApriRicerca()
+    {
+        FiltroRicerca = Cognome;
+        MostraRicerca = true;
+        await CercaAsync();
+    }
+
+    private async Task CercaAsync()
+    {
+        RisultatiRicerca = await Api.CercaClientiAsync(FiltroRicerca);
+    }
+
+    private async Task SelezionaDaLista(ClienteDto c)
+    {
+        MostraRicerca = false;
+        PopolaCampi(c);
+        await OnClienteSelezionato.InvokeAsync(c);
+    }
+
+    private async Task Salva()
+    {
+        if (string.IsNullOrWhiteSpace(Nome) || string.IsNullOrWhiteSpace(Cognome))
+        {
+            await OnNotifica.InvokeAsync("Inserire almeno Cognome e Nome.");
+            return;
+        }
+
+        var req = new SalvaClienteRequest(
+            Nome: Nome.Trim(),
+            Cognome: Cognome.Trim(),
+            Datanasc: DataNasc,
+            Codfis: Codfis?.Trim().ToUpperInvariant(),
+            Sesso: SessoMaschile,
+            Indirizzo: Indirizzo?.Trim(),
+            Citta: Citta?.Trim(),
+            Prov: Prov?.Trim().ToUpperInvariant(),
+            Cap: Cap?.Trim(),
+            Tel: Tel?.Trim(),
+            Cel: Cel?.Trim(),
+            FlagPrivacy: FlagPrivacy);
+
+        ClienteDto? salvato = Codcli.HasValue
+            ? await Api.AggiornaClienteAsync(Codcli.Value, req)
+            : await Api.CreaClienteAsync(req);
+
+        if (salvato is not null)
+        {
+            PopolaCampi(salvato);
+            await OnClienteSelezionato.InvokeAsync(salvato);
+            await OnNotifica.InvokeAsync($"Cliente {salvato.Cognome} {salvato.Nome} (ID {salvato.Codcli}) salvato.");
+        }
+        else
+        {
+            await OnNotifica.InvokeAsync("Errore durante il salvataggio del cliente.");
+        }
+    }
+
+    private async Task Elimina()
+    {
+        if (!Codcli.HasValue) return;
+        if (await Api.EliminaClienteAsync(Codcli.Value))
+        {
+            await NuovoCliente();
+            await OnNotifica.InvokeAsync("Cliente eliminato.");
+        }
+    }
+}

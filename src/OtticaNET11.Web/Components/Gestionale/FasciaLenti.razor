@@ -1,0 +1,87 @@
+<div class="fascia fascia-azzurra">
+    <div class="fascia-body">
+        <div class="fascia-header">
+            <span class="fascia-title">L.A.C.</span>
+            <div class="field">
+                <label>Scheda</label>
+                <input type="text" class="w-xs" readonly value="@(SchedaCorrente?.Lnnsk.ToString() ?? "Nuova")" />
+                <button class="btn-legacy btn-nav" disabled="@(IndiceCorrente >= Storico.Count - 1)" @onclick="SchedaPrecedente">&lt;</button>
+                <button class="btn-legacy btn-nav" disabled="@(IndiceCorrente <= 0)" @onclick="SchedaSuccessiva">&gt;</button>
+                <span style="color:#444">(@Storico.Count schede)</span>
+            </div>
+            <div class="field">
+                <label>Data</label>
+                <input type="date" disabled="@(!PuoModificare)" @bind="Lndatask" />
+            </div>
+            <div class="field" style="margin-left:12px">
+                <label>Refr. OD:</label>
+                <input type="text" class="w-xs" placeholder="Sph" disabled="@(!PuoModificare)" @bind="Lnrlodsph" />
+                <input type="text" class="w-xs" placeholder="Cyl" disabled="@(!PuoModificare)" @bind="Lnrlodcyl" />
+                <input type="text" class="w-xs" placeholder="Ax" disabled="@(!PuoModificare)" @bind="Lnrlodax" />
+            </div>
+            <div class="field" style="margin-left:8px">
+                <label>Refr. OS:</label>
+                <input type="text" class="w-xs" placeholder="Sph" disabled="@(!PuoModificare)" @bind="Lnrlossph" />
+                <input type="text" class="w-xs" placeholder="Cyl" disabled="@(!PuoModificare)" @bind="Lnrloscyl" />
+                <input type="text" class="w-xs" placeholder="Ax" disabled="@(!PuoModificare)" @bind="Lnrlosax" />
+            </div>
+        </div>
+
+        <div class="clinical-grid">
+            <!-- OCCHIO DESTRO (DX) -->
+            <div class="eye-box" style="flex:1">
+                <div class="eye-box-title">Occhio Destro (Dx)</div>
+                <div class="form-row">
+                    <div class="field"><label>Kerat. d1</label><input type="text" class="w-xs" disabled="@(!PuoModificare)" @bind="Lnkrodd1" /></div>
+                    <div class="field"><label>Ax</label><input type="text" class="w-xs" disabled="@(!PuoModificare)" @bind="Lnkrodax" /></div>
+                    <div class="field"><label>d2</label><input type="text" class="w-xs" disabled="@(!PuoModificare)" @bind="Lnkrodd2" /></div>
+                    <div class="field"><label>Schirmer</label><input type="text" class="w-xs" disabled="@(!PuoModificare)" @bind="Lnkrodsh" /></div>
+                    <div class="field"><label>Data LAC</label><input type="date" disabled="@(!PuoModificare)" @bind="Lacoddt" /></div>
+                </div>
+                <div class="form-row" style="margin-top:4px">
+                    <div class="field"><label>Marca</label><input type="text" class="w-md" disabled="@(!PuoModificare)" @bind="Lacodmrc" /></div>
+                    <div class="field"><label>Tipo/Mod.</label><input type="text" class="w-md" disabled="@(!PuoModificare)" @bind="Lacodtp" /></div>
+                    <div class="field"><label>Note Dx</label><input type="text" class="w-md" disabled="@(!PuoModificare)" @bind="Lacdxnote" /></div>
+                </div>
+                <div class="form-row" style="margin-top:4px">
+                    <div class="field"><label>Rb</label><input type="text" class="w-xs" disabled="@(!PuoModificare)" @bind="Lacodrb" /></div>
+                    <div class="field"><label>Sph</label><input type="text" class="w-xs" disabled="@(!PuoModificare)" @bind="Lacodsph" /></div>
+                    <div class="field"><label>Cyl</label><input type="text" class="w-xs" disabled="@(!PuoModificare)" @bind="Lacodcyl" /></div>
+                    <div class="field"><label>Ax</label><input type="text" class="w-xs" disabled="@(!PuoModificare)" @bind="Lacodax" /></div>
+                    <div class="field"><label>Diam</label><input type="text" class="w-xs" disabled="@(!PuoModificare)" @bind="Lacoddia" /></div>
+                    <div class="field"><label>Vs</label><input type="text" class="w-xs" disabled="@(!PuoModificare)" @bind="Lacodvs" /></div>
+                </div>
+            </div>
+
+            <!-- OCCHIO SINISTRO (SX) -->
+            <div class="eye-box" style="flex:1">
+                <div class="eye-box-title">Occhio Sinistro (Sx)</div>
+                <div class="form-row">
+                    <div class="field"><label>Kerat. d1</label><input type="text" class="w-xs" disabled="@(!PuoModificare)" @bind="Lnkrosd1" /></div>
+                    <div class="field"><label>Ax</label><input type="text" class="w-xs" disabled="@(!PuoModificare)" @bind="Lnkrosax" /></div>
+                    <div class="field"><label>d2</label><input type="text" class="w-xs" disabled="@(!PuoModificare)" @bind="Lnkrosd2" /></div>
+                    <div class="field"><label>Schirmer</label><input type="text" class="w-xs" disabled="@(!PuoModificare)" @bind="Lnkrossh" /></div>
+                    <div class="field"><label>Data LAC</label><input type="date" disabled="@(!PuoModificare)" @bind="Lacosdt" /></div>
+                </div>
+                <div class="form-row" style="margin-top:4px">
+                    <div class="field"><label>Marca</label><input type="text" class="w-md" disabled="@(!PuoModificare)" @bind="Lacosmrc" /></div>
+                    <div class="field"><label>Tipo/Mod.</label><input type="text" class="w-md" disabled="@(!PuoModificare)" @bind="Lacostp" /></div>
+                    <div class="field"><label>Note Sx</label><input type="text" class="w-md" disabled="@(!PuoModificare)" @bind="Lacsxnote" /></div>
+                </div>
+                <div class="form-row" style="margin-top:4px">
+                    <div class="field"><label>Rb</label><input type="text" class="w-xs" disabled="@(!PuoModificare)" @bind="Lacosrb" /></div>
+                    <div class="field"><label>Sph</label><input type="text" class="w-xs" disabled="@(!PuoModificare)" @bind="Lacossph" /></div>
+                    <div class="field"><label>Cyl</label><input type="text" class="w-xs" disabled="@(!PuoModificare)" @bind="Lacoscyl" /></div>
+                    <div class="field"><label>Ax</label><input type="text" class="w-xs" disabled="@(!PuoModificare)" @bind="Lacosax" /></div>
+                    <div class="field"><label>Diam</label><input type="text" class="w-xs" disabled="@(!PuoModificare)" @bind="Lacosdia" /></div>
+                    <div class="field"><label>Vs</label><input type="text" class="w-xs" disabled="@(!PuoModificare)" @bind="Lacosvs" /></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="fascia-actions">
+        <button class="btn-legacy" disabled="@(!PuoModificare || Codcli is null)" @onclick="NuovaScheda">📄 Nuova</button>
+        <button class="btn-legacy" disabled="@(!PuoModificare || Codcli is null)" @onclick="Salva">💾 Salva</button>
+    </div>
+</div>

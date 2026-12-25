@@ -1,0 +1,114 @@
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using OtticaNET11.Shared.Features.Clienti;
+using OtticaNET11.Shared.Features.Lenti;
+using OtticaNET11.Shared.Features.Occhiali;
+using OtticaNET11.Shared.Features.Utenti;
+using OtticaNET11.Shared.Security;
+
+namespace OtticaNET11.Web.Services;
+
+public sealed class OtticaApiClient(HttpClient http, SessionAuthState authState)
+{
+    private void AttachToken()
+    {
+        http.DefaultRequestHeaders.Authorization = authState.IsAuthenticated
+            ? new AuthenticationHeaderValue("Bearer", authState.AccessToken)
+            : null;
+    }
+
+    // --- AUTENTICAZIONE ---
+    public async Task<bool> LoginAsync(string username, string password)
+    {
+        var response = await http.PostAsJsonAsync("/api/auth/login", new LoginRequest(username, password));
+        if (!response.IsSuccessStatusCode)
+            return false;
+
+        var auth = await response.Content.ReadFromJsonAsync<AuthResponse>();
+        if (auth is null)
+            return false;
+
+        authState.ImpostaSessione(auth.AccessToken, auth.Username, auth.NomeCompleto, auth.Ruolo);
+        return true;
+    }
+
+    // --- CLIENTI ---
+    public async Task<List<ClienteDto>> CercaClientiAsync(string? query = null)
+    {
+        AttachToken();
+        var url = string.IsNullOrWhiteSpace(query)
+            ? "/api/clienti?limit=100"
+            : $"/api/clienti?q={Uri.EscapeDataString(query)}&limit=100";
+        return await http.GetFromJsonAsync<List<ClienteDto>>(url) ?? [];
+    }
+
+    public async Task<ClienteDto?> GetClienteAsync(int codcli)
+    {
+        AttachToken();
+        var res = await http.GetAsync($"/api/clienti/{codcli}");
+        return res.IsSuccessStatusCode ? await res.Content.ReadFromJsonAsync<ClienteDto>() : null;
+    }
+
+    public async Task<ClienteDto?> CreaClienteAsync(SalvaClienteRequest req)
+    {
+        AttachToken();
+        var res = await http.PostAsJsonAsync("/api/clienti", req);
+        return res.IsSuccessStatusCode ? await res.Content.ReadFromJsonAsync<ClienteDto>() : null;
+    }
+
+    public async Task<ClienteDto?> AggiornaClienteAsync(int codcli, SalvaClienteRequest req)
+    {
+        AttachToken();
+        var res = await http.PutAsJsonAsync($"/api/clienti/{codcli}", req);
+        return res.IsSuccessStatusCode ? await res.Content.ReadFromJsonAsync<ClienteDto>() : null;
+    }
+
+    public async Task<bool> EliminaClienteAsync(int codcli)
+    {
+        AttachToken();
+        var res = await http.DeleteAsync($"/api/clienti/{codcli}");
+        return res.IsSuccessStatusCode;
+    }
+
+    // --- OCCHIALI ---
+    public async Task<List<OcchialeDto>> GetOcchialiClienteAsync(int codcli)
+    {
+        AttachToken();
+        return await http.GetFromJsonAsync<List<OcchialeDto>>($"/api/clienti/{codcli}/occhiali") ?? [];
+    }
+
+    public async Task<OcchialeDto?> CreaOcchialeAsync(SalvaOcchialeRequest req)
+    {
+        AttachToken();
+        var res = await http.PostAsJsonAsync("/api/occhiali", req);
+        return res.IsSuccessStatusCode ? await res.Content.ReadFromJsonAsync<OcchialeDto>() : null;
+    }
+
+    public async Task<OcchialeDto?> AggiornaOcchialeAsync(int id, SalvaOcchialeRequest req)
+    {
+        AttachToken();
+        var res = await http.PutAsJsonAsync($"/api/occhiali/{id}", req);
+        return res.IsSuccessStatusCode ? await res.Content.ReadFromJsonAsync<OcchialeDto>() : null;
+    }
+
+    // --- LENTI A CONTATTO ---
+    public async Task<List<LenteContattoDto>> GetLentiClienteAsync(int codcli)
+    {
+        AttachToken();
+        return await http.GetFromJsonAsync<List<LenteContattoDto>>($"/api/clienti/{codcli}/lenti") ?? [];
+    }
+
+    public async Task<LenteContattoDto?> CreaLenteAsync(SalvaLenteContattoRequest req)
+    {
+        AttachToken();
+        var res = await http.PostAsJsonAsync("/api/lenti", req);
+        return res.IsSuccessStatusCode ? await res.Content.ReadFromJsonAsync<LenteContattoDto>() : null;
+    }
+
+    public async Task<LenteContattoDto?> AggiornaLenteAsync(int id, SalvaLenteContattoRequest req)
+    {
+        AttachToken();
+        var res = await http.PutAsJsonAsync($"/api/lenti/{id}", req);
+        return res.IsSuccessStatusCode ? await res.Content.ReadFromJsonAsync<LenteContattoDto>() : null;
+    }
+}
