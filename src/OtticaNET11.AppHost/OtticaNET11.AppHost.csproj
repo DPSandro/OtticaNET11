@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\OtticaNET11.Api\OtticaNET11.Api.csproj" />
+    <ProjectReference Include="..\OtticaNET11.Web\OtticaNET11.Web.csproj" />
   </ItemGroup>
 
 </Project>

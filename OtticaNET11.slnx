@@ -18,6 +18,7 @@
     <Project Path="src/OtticaNET11.AppHost/OtticaNET11.AppHost.csproj" />
     <Project Path="src/OtticaNET11.ServiceDefaults/OtticaNET11.ServiceDefaults.csproj" />
     <Project Path="src/OtticaNET11.Shared/OtticaNET11.Shared.csproj" />
+    <Project Path="src/OtticaNET11.Web/OtticaNET11.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/OtticaNET11.Tests/OtticaNET11.Tests.csproj" Id="9ffec338-91c5-492e-bbe9-05bd71f5e6da" />
