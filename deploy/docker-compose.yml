@@ -1,0 +1,62 @@
+services:
+  otticanet-db:
+    image: postgres:17-alpine
+    container_name: otticanet-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: otticanetdb
+      POSTGRES_USER: otticanet
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      TZ: Europe/Rome
+    volumes:
+      - otticanet_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U otticanet -d otticanetdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - otticanet-net
+
+  otticanet-api:
+    build:
+      context: ..
+      dockerfile: src/OtticaNET11.Api/Dockerfile
+    container_name: otticanet-api
+    restart: unless-stopped
+    depends_on:
+      otticanet-db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_HTTP_PORTS: "8080"
+      ConnectionStrings__otticanetdb: "Host=otticanet-db;Port=5432;Database=otticanetdb;Username=otticanet;Password=${POSTGRES_PASSWORD}"
+      Jwt__Secret: ${JWT_SECRET}
+      TZ: Europe/Rome
+    networks:
+      - otticanet-net
+
+  otticanet-web:
+    build:
+      context: ..
+      dockerfile: src/OtticaNET11.Web/Dockerfile
+    container_name: otticanet-web
+    restart: unless-stopped
+    depends_on:
+      - otticanet-api
+    ports:
+      - "5080:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_HTTP_PORTS: "8080"
+      ApiBaseUrl: "http://otticanet-api:8080"
+      TZ: Europe/Rome
+    networks:
+      - otticanet-net
+
+volumes:
+  otticanet_pgdata:
+
+networks:
+  otticanet-net:
+    driver: bridge

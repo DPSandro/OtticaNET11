@@ -1,5 +1,5 @@
 {
   "appHost": {
-    "path": "OtticaNET11.AppHost/OtticaNET11.AppHost.csproj"
+    "path": "src/OtticaNET11.AppHost/OtticaNET11.AppHost.csproj"
   }
 }
