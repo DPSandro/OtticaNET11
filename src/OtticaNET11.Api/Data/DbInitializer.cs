@@ -15,8 +15,8 @@ public sealed partial class DbInitializer(NpgsqlDataSource dataSource, ILogger<D
 
         await conn.ExecuteAsync("""
             CREATE TABLE IF NOT EXISTS schema_migrations (
-                version VARCHAR(255) PRIMARY KEY,
-                applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+                versione VARCHAR(255) PRIMARY KEY,
+                applicata_il TIMESTAMPTZ NOT NULL DEFAULT NOW()
             );
             """);
 
@@ -29,8 +29,8 @@ public sealed partial class DbInitializer(NpgsqlDataSource dataSource, ILogger<D
         foreach (var resourceName in migrations)
         {
             var applied = await conn.ExecuteScalarAsync<bool>(
-                "SELECT EXISTS(SELECT 1 FROM schema_migrations WHERE version = @Version);",
-                new { Version = resourceName });
+                "SELECT EXISTS(SELECT 1 FROM schema_migrations WHERE versione = @Versione);",
+                new { Versione = resourceName });
 
             if (applied)
                 continue;
@@ -43,8 +43,8 @@ public sealed partial class DbInitializer(NpgsqlDataSource dataSource, ILogger<D
             await using var tx = await conn.BeginTransactionAsync(ct);
             await conn.ExecuteAsync(sql, transaction: tx);
             await conn.ExecuteAsync(
-                "INSERT INTO schema_migrations (version) VALUES (@Version);",
-                new { Version = resourceName },
+                "INSERT INTO schema_migrations (versione) VALUES (@Versione);",
+                new { Versione = resourceName },
                 transaction: tx);
             await tx.CommitAsync(ct);
 
