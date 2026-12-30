@@ -12,16 +12,18 @@ public sealed record DumpTestSeed(
 
 public static class LegacyDumpLoader
 {
+    private static readonly JsonSerializerOptions s_jsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true
+    };
+
     public static DumpTestSeed LoadSeed()
     {
         var localPath = Path.Combine(AppContext.BaseDirectory, "TestData.local.json");
         if (File.Exists(localPath))
         {
             var json = File.ReadAllText(localPath);
-            var localSeed = JsonSerializer.Deserialize<DumpTestSeed>(json, new JsonSerializerOptions
-            {
-                PropertyNameCaseInsensitive = true
-            });
+            var localSeed = JsonSerializer.Deserialize<DumpTestSeed>(json, s_jsonOptions);
             if (localSeed is not null)
                 return localSeed;
         }

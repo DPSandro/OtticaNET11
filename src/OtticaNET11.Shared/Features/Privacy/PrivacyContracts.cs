@@ -11,9 +11,11 @@ public sealed record ConsensoPrivacyDto
     public bool ConsensoMarketing { get; init; }
     public string? GenitoreNomeCognome { get; init; }
     public string? GenitoreCodfis { get; init; }
-    public string ModalitaRaccolta { get; init; } = "Cartaceo Firmato";
+    public string ModalitaRaccolta { get; init; } = "Firma Digitale iPad";
     public string OperatoreUsername { get; init; } = "";
     public string? Note { get; init; }
+    public string? FirmaBase64 { get; init; }
+    public string? ImprontaSha256 { get; init; }
 }
 
 public sealed record AuditPrivacyDto
@@ -48,7 +50,8 @@ public sealed record RegistraConsensoRequest(
     string? GenitoreNomeCognome,
     string? GenitoreCodfis,
     string ModalitaRaccolta,
-    string? Note);
+    string? Note,
+    string? FirmaBase64 = null);
 
 public sealed record RichiestaOblioRequest(
     string MotivoRichiesta);

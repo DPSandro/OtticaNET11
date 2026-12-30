@@ -1,12 +1,13 @@
 using System.Reflection;
 using Dapper;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Logging;
 using Npgsql;
 using OtticaNET11.Shared.Security;
 
 namespace OtticaNET11.Api.Data;
 
-public sealed class DbInitializer(NpgsqlDataSource dataSource, ILogger<DbInitializer> logger)
+public sealed partial class DbInitializer(NpgsqlDataSource dataSource, ILogger<DbInitializer> logger)
 {
     public async Task InitializeAsync(CancellationToken ct = default)
     {
@@ -14,64 +15,60 @@ public sealed class DbInitializer(NpgsqlDataSource dataSource, ILogger<DbInitial
 
         await conn.ExecuteAsync("""
             CREATE TABLE IF NOT EXISTS schema_migrations (
-                versione VARCHAR(255) PRIMARY KEY,
-                applicata_il TIMESTAMPTZ NOT NULL DEFAULT NOW()
+                version VARCHAR(255) PRIMARY KEY,
+                applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
             );
             """);
 
         var assembly = Assembly.GetExecutingAssembly();
-        var migrationResources = assembly.GetManifestResourceNames()
-            .Where(name => name.Contains(".Data.Migrations.") && name.EndsWith(".pgsql", StringComparison.OrdinalIgnoreCase))
-            .OrderBy(name => name, StringComparer.Ordinal)
+        var migrations = assembly.GetManifestResourceNames()
+            .Where(r => r.EndsWith(".pgsql", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(r => r, StringComparer.Ordinal)
             .ToList();
 
-        foreach (var resourceName in migrationResources)
+        foreach (var resourceName in migrations)
         {
-            var giaApplicata = await conn.ExecuteScalarAsync<bool>(
-                "SELECT EXISTS(SELECT 1 FROM schema_migrations WHERE versione = @Versione);",
-                new { Versione = resourceName });
+            var applied = await conn.ExecuteScalarAsync<bool>(
+                "SELECT EXISTS(SELECT 1 FROM schema_migrations WHERE version = @Version);",
+                new { Version = resourceName });
 
-            if (giaApplicata)
+            if (applied)
                 continue;
 
-            await using var stream = assembly.GetManifestResourceStream(resourceName)!;
+            await using var stream = assembly.GetManifestResourceStream(resourceName)
+                ?? throw new InvalidOperationException($"Risorsa migrazione non trovata: {resourceName}");
             using var reader = new StreamReader(stream);
             var sql = await reader.ReadToEndAsync(ct);
 
             await using var tx = await conn.BeginTransactionAsync(ct);
             await conn.ExecuteAsync(sql, transaction: tx);
             await conn.ExecuteAsync(
-                "INSERT INTO schema_migrations (versione) VALUES (@Versione);",
-                new { Versione = resourceName },
+                "INSERT INTO schema_migrations (version) VALUES (@Version);",
+                new { Version = resourceName },
                 transaction: tx);
             await tx.CommitAsync(ct);
 
-            logger.LogInformation("Applicata migrazione database: {Migration}", resourceName);
+            LogMigrazioneApplicata(resourceName);
         }
 
-        // Seed primo utente Titolare se la tabella utenti è vuota
-        var utentiCount = await conn.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM utenti;");
-        if (utentiCount == 0)
+        var hasUsers = await conn.ExecuteScalarAsync<bool>("SELECT EXISTS(SELECT 1 FROM utenti);");
+        if (!hasUsers)
         {
             var hasher = new PasswordHasher<string>();
-            const string usernameDefault = "admin";
-            var passwordHash = hasher.HashPassword(usernameDefault, "Admin123!");
-
-            await conn.ExecuteAsync(
-                """
-                INSERT INTO utenti (id, username, password_hash, nome_completo, ruolo, attivo)
-                VALUES (@Id, @Username, @PasswordHash, @NomeCompleto, @Ruolo, TRUE);
+            var hash = hasher.HashPassword("admin", "Admin123!");
+            await conn.ExecuteAsync("""
+                INSERT INTO utenti (username, password_hash, nome_completo, ruolo, attivo)
+                VALUES ('admin', @Hash, 'Amministratore Titolare', @Ruolo, TRUE);
                 """,
-                new
-                {
-                    Id = Guid.CreateVersion7(),
-                    Username = usernameDefault,
-                    PasswordHash = passwordHash,
-                    NomeCompleto = "Titolare Ottica",
-                    Ruolo = Ruoli.Titolare
-                });
+                new { Hash = hash, Ruolo = Ruoli.Titolare });
 
-            logger.LogWarning("Creato utente iniziale '{Username}' con ruolo '{Ruolo}'.", usernameDefault, Ruoli.Titolare);
+            LogUtenteAdminCreato();
         }
     }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Migrazione {MigrationName} applicata con successo.")]
+    private partial void LogMigrazioneApplicata(string migrationName);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Creato utente iniziale 'admin' con password predefinita. Cambiarla al primo accesso!")]
+    private partial void LogUtenteAdminCreato();
 }

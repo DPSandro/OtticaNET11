@@ -69,7 +69,7 @@ public sealed class GestionaleIntegrationTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task ClienteImportatoDaDump_VieneLettoConTuttiICampiReali()
+    public async Task ClienteImportatoDaDumpVieneLettoConTuttiICampiReali()
     {
         var cliente = await _client.GetFromJsonAsync<ClienteDto>($"/api/clienti/{_seed.CodcliAtteso}");
 
@@ -80,7 +80,7 @@ public sealed class GestionaleIntegrationTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task StoricoOcchialiELenti_VengonoMappatiCorrettamenteDaiDatiDump()
+    public async Task StoricoOcchialiELentiVengonoMappatiCorrettamenteDaiDatiDump()
     {
         var occhiali = await _client.GetFromJsonAsync<List<OcchialeDto>>($"/api/clienti/{_seed.CodcliAtteso}/occhiali");
         Assert.NotNull(occhiali);
@@ -96,7 +96,7 @@ public sealed class GestionaleIntegrationTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Commesso_PuoGestireClienti_MaNonPuoCreareSchedeCliniche()
+    public async Task CommessoPuoGestireClientiMaNonPuoCreareSchedeCliniche()
     {
         var createRes = await _client.PostAsJsonAsync("/api/utenti",
             new CreaUtenteRequest("commesso.test", "Password123!", "Commesso Prova", Ruoli.Commesso));

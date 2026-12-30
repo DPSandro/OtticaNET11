@@ -18,12 +18,15 @@ public partial class ModalePrivacy
     [Parameter] public EventCallback<string> OnNotifica { get; set; }
 
     private StatoPrivacyClienteDto? Stato;
+    private ConsensoPrivacyDto? UltimoConFirma => Stato?.StoricoConsensi.FirstOrDefault(c => !string.IsNullOrWhiteSpace(c.FirmaBase64));
+    private bool MostraFirmaTablet;
+
     private bool ConsensoSanitario = true;
     private bool ConsensoRichiami;
     private bool ConsensoMarketing;
     private string? GenitoreNomeCognome;
     private string? GenitoreCodfis;
-    private string ModalitaRaccolta = "Cartaceo Firmato";
+    private string ModalitaRaccolta = "Digitale Operatore";
     private string? Note;
     private string MotivoOblio = "Richiesta scritta interessato Art. 17 GDPR";
 
@@ -37,6 +40,20 @@ public partial class ModalePrivacy
             ConsensoSanitario = Stato.HaConsensoSanitarioValido;
             ConsensoRichiami = Stato.ConsensoRichiamiAttivo;
             ConsensoMarketing = Stato.ConsensoMarketingAttivo;
+        }
+    }
+
+    private void ApriFirmaTablet() => MostraFirmaTablet = true;
+
+    private async Task SalvaFirmaTablet(RegistraConsensoRequest req)
+    {
+        MostraFirmaTablet = false;
+        var res = await Api.RegistraConsensoAsync(Cliente.Codcli, req);
+        if (res is not null)
+        {
+            await RicaricaStatoAsync();
+            await OnConsensoAggiornato.InvokeAsync(req.ConsensoSanitario);
+            await OnNotifica.InvokeAsync($"Firma digitale registrata per {Cliente.Cognome} {Cliente.Nome} (SHA-256).");
         }
     }
 
@@ -72,7 +89,7 @@ public partial class ModalePrivacy
         await Api.RegistraStampaInformativaAsync(Cliente.Codcli);
         await RicaricaStatoAsync();
         var html = PrivacyPrintHelper.GeneraHtmlInformativa(Cliente, Stato?.IsMinorenne ?? false, GenitoreNomeCognome, GenitoreCodfis);
-        await JS.InvokeVoidAsync("otticaPrintHtml", html);
+        try { await JS.InvokeVoidAsync("otticaPrintHtml", html); } catch { }
     }
 
     private async Task EsportaFascicolo()
@@ -81,7 +98,7 @@ public partial class ModalePrivacy
         if (json is not null)
         {
             await RicaricaStatoAsync();
-            await JS.InvokeVoidAsync("otticaDownloadFile", $"Fascicolo_Privacy_{Cliente.Codcli}_{Cliente.Cognome}.json", json);
+            try { await JS.InvokeVoidAsync("otticaDownloadFile", $"Fascicolo_Privacy_{Cliente.Codcli}_{Cliente.Cognome}.json", json); } catch { }
             await OnNotifica.InvokeAsync("Fascicolo Art. 20 GDPR esportato in locale.");
         }
     }

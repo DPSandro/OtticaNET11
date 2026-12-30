@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using Dapper;
 using Npgsql;
@@ -9,6 +11,8 @@ namespace OtticaNET11.Api.Features.Privacy;
 
 public static class PrivacyService
 {
+    private static readonly JsonSerializerOptions s_jsonOptions = new() { WriteIndented = true };
+
     public static async Task<StatoPrivacyClienteDto?> GetStatoAsync(NpgsqlDataSource ds, int codcli, CancellationToken ct)
     {
         await using var conn = await ds.OpenConnectionAsync(ct);
@@ -46,28 +50,38 @@ public static class PrivacyService
     {
         await using var conn = await ds.OpenConnectionAsync(ct);
         var versione = string.IsNullOrWhiteSpace(req.VersioneInformativa) ? "GDPR-SAN-2026.1" : req.VersioneInformativa;
-        var modalita = string.IsNullOrWhiteSpace(req.ModalitaRaccolta) ? "Cartaceo Firmato" : req.ModalitaRaccolta;
+        var haFirma = !string.IsNullOrWhiteSpace(req.FirmaBase64);
+        var modalita = haFirma ? "Firma Digitale Tablet (SHA-256)" : (string.IsNullOrWhiteSpace(req.ModalitaRaccolta) ? "Digitale Operatore" : req.ModalitaRaccolta);
+        var adesso = DateTime.SpecifyKind(DateTime.Now, DateTimeKind.Unspecified);
+
+        string? sha256 = null;
+        if (haFirma)
+        {
+            var payload = $"{codcli}|{adesso:O}|{versione}|{req.ConsensoSanitario}|{req.ConsensoRichiami}|{req.ConsensoMarketing}|{req.GenitoreCodfis}|{req.FirmaBase64}";
+            sha256 = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(payload)));
+        }
 
         var inserted = await conn.QuerySingleOrDefaultAsync<ConsensoPrivacyDto>(
             """
-            INSERT INTO privacy_consensi (codcli, versione_informativa, data_consenso, consenso_sanitario, consenso_richiami, consenso_marketing, genitore_nome_cognome, genitore_codfis, modalita_raccolta, operatore_username, note)
-            VALUES (@Codcli, @Versione, NOW(), @ConsensoSanitario, @ConsensoRichiami, @ConsensoMarketing, @GenitoreNomeCognome, @GenitoreCodfis, @Modalita, @Operatore, @Note)
+            INSERT INTO privacy_consensi (codcli, versione_informativa, data_consenso, consenso_sanitario, consenso_richiami, consenso_marketing, genitore_nome_cognome, genitore_codfis, modalita_raccolta, operatore_username, note, firma_base64, impronta_sha256)
+            VALUES (@Codcli, @Versione, @DataConsenso, @ConsensoSanitario, @ConsensoRichiami, @ConsensoMarketing, @GenitoreNomeCognome, @GenitoreCodfis, @Modalita, @Operatore, @Note, @FirmaBase64, @Sha256)
             RETURNING *;
             """,
-            new { Codcli = codcli, Versione = versione, req.ConsensoSanitario, req.ConsensoRichiami, req.ConsensoMarketing, req.GenitoreNomeCognome, GenitoreCodfis = req.GenitoreCodfis?.Trim().ToUpperInvariant(), Modalita = modalita, Operatore = operatore, req.Note });
+            new { Codcli = codcli, Versione = versione, DataConsenso = adesso, req.ConsensoSanitario, req.ConsensoRichiami, req.ConsensoMarketing, req.GenitoreNomeCognome, GenitoreCodfis = req.GenitoreCodfis?.Trim().ToUpperInvariant(), Modalita = modalita, Operatore = operatore, req.Note, req.FirmaBase64, Sha256 = sha256 });
 
         if (inserted is null) return null;
 
         await conn.ExecuteAsync("UPDATE clienti SET flag_privacy = @Flag, aggiornato_il = NOW() WHERE codcli = @Codcli;", new { Flag = req.ConsensoSanitario, Codcli = codcli });
-        var azione = req.ConsensoSanitario ? "REGISTRAZIONE_CONSENSO" : "REVOCA_CONSENSO";
-        await LogAuditAsync(conn, operatore, codcli, azione, $"Ver: {versione} | San: {req.ConsensoSanitario}, Richiami: {req.ConsensoRichiami}, Mkt: {req.ConsensoMarketing} ({modalita})");
+        var azione = req.ConsensoSanitario ? (haFirma ? "FIRMA_DIGITALE_CONSENSO" : "REGISTRAZIONE_CONSENSO") : "REVOCA_CONSENSO";
+        var infoHash = sha256 is not null ? $" | SHA256: {sha256[..16]}..." : "";
+        await LogAuditAsync(conn, operatore, codcli, azione, $"Ver: {versione} | San: {req.ConsensoSanitario}, Richiami: {req.ConsensoRichiami}, Mkt: {req.ConsensoMarketing} ({modalita}){infoHash}");
         return inserted;
     }
 
     public static async Task RegistraAuditStampaAsync(NpgsqlDataSource ds, int codcli, string operatore, CancellationToken ct)
     {
         await using var conn = await ds.OpenConnectionAsync(ct);
-        await LogAuditAsync(conn, operatore, codcli, "STAMPA_INFORMATIVA", "Stampato modulo informativo sanitario Art. 13/9 GDPR per firma cliente.");
+        await LogAuditAsync(conn, operatore, codcli, "APERTURA_INFORMATIVA", "Visualizzata informativa sanitaria Art. 13/9 GDPR.");
     }
 
     public static async Task<string?> EsportaFascicoloJsonAsync(NpgsqlDataSource ds, int codcli, string operatore, CancellationToken ct)
@@ -80,7 +94,7 @@ public static class PrivacyService
         var consensi = await conn.QueryAsync<ConsensoPrivacyDto>("SELECT * FROM privacy_consensi WHERE codcli = @Codcli ORDER BY data_consenso DESC;", new { Codcli = codcli });
         await LogAuditAsync(conn, operatore, codcli, "EXPORT_FASCICOLO_ART20", "Esportazione fascicolo anagrafico e prescrizioni (Portabilità Art. 20 GDPR).");
 
-        return JsonSerializer.Serialize(new { DataEsportazione = DateTime.Now, Anagrafica = cliente, SchedeOcchiali = occhiali, StoricoConsensi = consensi }, new JsonSerializerOptions { WriteIndented = true });
+        return JsonSerializer.Serialize(new { DataEsportazione = DateTime.Now, Anagrafica = cliente, SchedeOcchiali = occhiali, StoricoConsensi = consensi }, s_jsonOptions);
     }
 
     public static async Task<EsitoOblioDto> EseguiOblioAsync(NpgsqlDataSource ds, int codcli, string operatore, RichiestaOblioRequest req, CancellationToken ct)
@@ -104,6 +118,7 @@ public static class PrivacyService
     private static Task<DateTime?> GetUltimaAttivitaClinicaAsync(NpgsqlConnection conn, int codcli) =>
         conn.ExecuteScalarAsync<DateTime?>("SELECT GREATEST((SELECT MAX(ocdatask) FROM occhiali WHERE codcli = @Codcli), (SELECT MAX(lndatask) FROM lenti WHERE codcli = @Codcli));", new { Codcli = codcli });
 
-    private static Task LogAuditAsync(NpgsqlConnection conn, string operatore, int codcli, string azione, string dettagli) =>
+    private static Task<int> LogAuditAsync(NpgsqlConnection conn, string operatore, int codcli, string azione, string dettagli) =>
         conn.ExecuteAsync("INSERT INTO privacy_audit_log (data_ora, operatore_username, codcli, azione, dettagli) VALUES (NOW(), @Operatore, @Codcli, @Azione, @Dettagli);", new { Operatore = operatore, Codcli = codcli, Azione = azione, Dettagli = dettagli });
+
 }

@@ -1,5 +1,5 @@
 <div class="modal-backdrop" @onclick="Chiudi">
-    <div class="modal-window" style="width:820px" @onclick:stopPropagation="true">
+    <div class="modal-window" style="width:840px" @onclick:stopPropagation="true">
         <div class="fascia-header">
             <span class="fascia-title" style="min-width:auto">🛡️ Privacy Sanitaria &amp; MDR — @Cliente.Cognome @Cliente.Nome (ID @Cliente.Codcli)</span>
             <button class="btn-legacy" style="margin-left:auto" @onclick="Chiudi">Chiudi</button>
@@ -18,12 +18,26 @@
                 </span>
                 @if (Stato.IsMinorenne)
                 {
-                    <span style="margin-left:12px; color:#991b1b; font-weight:700">👶 MINORENNE (Richiesta firma genitore/tutore)</span>
+                    <span style="margin-left:12px; color:#991b1b; font-weight:700">👶 MINORENNE</span>
                 }
+                <button class="btn-legacy" style="margin-left:auto; background:#bbf7d0; border-color:#15803d; padding:4px 10px" @onclick="ApriFirmaTablet">
+                    ✍️ Firma su iPad / Tablet
+                </button>
             </div>
 
+            @if (UltimoConFirma is not null)
+            {
+                <div class="form-row" style="background:#f8fafc; padding:6px; border:1px solid #94a3b8; align-items:center">
+                    <div>
+                        <strong>Ultima Firma Digitale Raccolta:</strong> @UltimoConFirma.DataConsenso.ToString("dd/MM/yyyy HH:mm") (@UltimoConFirma.ModalitaRaccolta)<br/>
+                        <span style="font-size:11px; color:#475569">Impronta SHA-256: <code>@UltimoConFirma.ImprontaSha256</code></span>
+                    </div>
+                    <img src="@UltimoConFirma.FirmaBase64" alt="Firma cliente" style="margin-left:auto; height:52px; background:#fff; border:1px solid #cbd5e1; padding:2px" />
+                </div>
+            }
+
             <div class="eye-box">
-                <div class="eye-box-title">Nuova Registrazione Consenso / Revoca (Versione GDPR-SAN-2026.1)</div>
+                <div class="eye-box-title">Registrazione Rapida Operatore / Revoca (Versione GDPR-SAN-2026.1)</div>
                 <div class="form-row">
                     <label><input type="checkbox" @bind="ConsensoSanitario" /> <strong>Presa visione Informativa Art. 13/9 GDPR</strong> (Dati sanitari/optometrici e Dispositivi Medici)</label>
                 </div>
@@ -44,14 +58,14 @@
                     <div class="field">
                         <label>Modalità:</label>
                         <select @bind="ModalitaRaccolta">
+                            <option value="Digitale Operatore">Digitale Operatore</option>
                             <option value="Cartaceo Firmato">Cartaceo Firmato al Banco</option>
-                            <option value="Firma Grafometrica">Firma Grafometrica</option>
                             <option value="Revoca Scritta">Revoca Scritta</option>
                         </select>
                     </div>
-                    <div class="field" style="flex:1"><label>Note:</label><input type="text" style="width:100%" @bind="Note" placeholder="Riferimento foglio cartaceo archiviato..." /></div>
-                    <button class="btn-legacy" @onclick="SalvaConsenso">💾 Registra Consenso</button>
-                    <button class="btn-legacy" @onclick="StampaModulo">🖨️ Stampa Informativa</button>
+                    <div class="field" style="flex:1"><label>Note:</label><input type="text" style="width:100%" @bind="Note" placeholder="Annotazione facoltativa..." /></div>
+                    <button class="btn-legacy" @onclick="SalvaConsenso">💾 Registra</button>
+                    <button class="btn-legacy" @onclick="StampaModulo">🖨️ Stampa Copia</button>
                 </div>
             </div>
 
@@ -64,7 +78,7 @@
                 }
             </div>
 
-            <div class="table-scroll" style="max-height:170px">
+            <div class="table-scroll" style="max-height:140px">
                 <table class="legacy-table">
                     <thead>
                         <tr><th>Data/Ora</th><th>Operatore</th><th>Evento Audit Locale</th><th>Dettagli</th></tr>
@@ -85,3 +99,11 @@
         }
     </div>
 </div>
+
+@if (MostraFirmaTablet && Stato is not null)
+{
+    <FirmaTabletModal Cliente="Cliente"
+                      IsMinorenne="Stato.IsMinorenne"
+                      OnFirmaConfermata="SalvaFirmaTablet"
+                      OnAnnullato="() => MostraFirmaTablet = false" />
+}

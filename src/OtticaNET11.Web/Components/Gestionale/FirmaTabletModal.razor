@@ -1,0 +1,124 @@
+@inject IJSRuntime JS
+
+<div class="modal-backdrop" style="z-index:200">
+    <div class="modal-window" style="width:94vw; max-width:860px; max-height:94vh; overflow-y:auto; padding:14px; background:#f8fafc" @onclick:stopPropagation="true">
+        <div class="fascia-header" style="border-bottom:2px solid #1b365d; padding-bottom:6px">
+            <span style="font-size:15px; font-weight:700; color:#1b365d">✍️ Informativa Sanitaria &amp; Firma Digitale (Art. 13 e 9 GDPR)</span>
+            <button class="btn-legacy" style="margin-left:auto; padding:6px 12px" @onclick="Annulla">✖ Annulla</button>
+        </div>
+
+        <div style="background:#fff; border:1px solid #cbd5e1; padding:10px; font-size:12px; line-height:1.45; max-height:210px; overflow-y:auto">
+            <p><strong>Titolare del Trattamento:</strong> Centro Ottico — Archivio Locale OtticaNET 11 (Ameglia / SP).</p>
+            <p><strong>Interessato (ID #@Cliente.Codcli):</strong> <strong>@Cliente.Cognome @Cliente.Nome</strong> — Nato il @(Cliente.Datanasc?.ToString("dd/MM/yyyy") ?? "N.D.") — CF: @(Cliente.Codfis ?? "N.D.")</p>
+            <p style="margin-top:6px"><strong>1. Finalità Sanitarie e Dispositivi Medici (Art. 9.2.h GDPR):</strong> I dati anagrafici e particolari relativi alla salute visiva (refrazioni, cheratometrie, prescrizioni ottiche/contattologiche) sono trattati esclusivamente in locale per l'esame optometrico, la fornitura di dispositivi medici su misura (Reg. UE 2017/745 MDR) e gli adempimenti fiscali/Tessera Sanitaria.</p>
+            <p style="margin-top:4px"><strong>2. Conservazione e Sicurezza (Art. 32 GDPR):</strong> I dati sono conservati su server locale protetto e cifrato. La documentazione dei dispositivi medici su misura è conservata per <strong>10 anni</strong> per obbligo di legge (MDR 2017/745). L'interessato può esercitare in ogni momento i diritti di cui agli artt. 15-22 GDPR.</p>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:8px; background:#e2e8f0; padding:10px; border:1px solid #94a3b8">
+            <label style="font-size:13px; display:flex; align-items:center; gap:8px; cursor:pointer">
+                <input type="checkbox" style="width:18px; height:18px" @bind="ConsensoSanitario" />
+                <span><strong>Dichiaro di aver letto e compreso l'Informativa Sanitaria (Art. 13/9 GDPR — Ver. GDPR-SAN-2026.1)</strong></span>
+            </label>
+            <label style="font-size:13px; display:flex; align-items:center; gap:8px; cursor:pointer">
+                <input type="checkbox" style="width:18px; height:18px" @bind="ConsensoRichiami" />
+                <span>Acconsento all'invio di <strong>richiami periodici</strong> per controllo visivo e manutenzione lenti (facoltativo)</span>
+            </label>
+            <label style="font-size:13px; display:flex; align-items:center; gap:8px; cursor:pointer">
+                <input type="checkbox" style="width:18px; height:18px" @bind="ConsensoMarketing" />
+                <span>Acconsento all'invio di <strong>comunicazioni promozionali</strong> (facoltativo)</span>
+            </label>
+
+            @if (IsMinorenne)
+            {
+                <div class="form-row" style="background:#fffbeb; border:1px solid #d97706; padding:6px">
+                    <div class="field"><label><strong>Genitore/Tutore (Obbligatorio):</strong></label><input type="text" class="w-lg" @bind="GenitoreNomeCognome" placeholder="Nome e Cognome" /></div>
+                    <div class="field"><label>CF Genitore:</label><input type="text" class="w-lg" maxlength="16" style="text-transform:uppercase" @bind="GenitoreCodfis" /></div>
+                </div>
+            }
+        </div>
+
+        <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px">
+                <strong>Firma qui sotto con il dito o Apple Pencil:</strong>
+                <button class="btn-legacy" style="padding:4px 10px" @onclick="PulisciFirma">🧹 Pulisci Firma</button>
+            </div>
+            <canvas id="@CanvasId" width="780" height="170"
+                    style="width:100%; height:170px; background:#ffffff; border:2px dashed #1b365d; touch-action:none; cursor:crosshair; display:block"></canvas>
+        </div>
+
+        @if (!string.IsNullOrEmpty(Errore))
+        {
+            <div style="color:#991b1b; font-weight:700">@Errore</div>
+        }
+
+        <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:4px">
+            <button class="btn-legacy" style="padding:8px 16px; font-size:13px" @onclick="Annulla">Annulla</button>
+            <button class="btn-legacy" style="padding:8px 20px; font-size:13px; background:#bbf7d0; border-color:#15803d" @onclick="ConfermaFirma">
+                ✅ Conferma e Salva Firma Digitale
+            </button>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public ClienteDto Cliente { get; set; } = default!;
+    [Parameter] public bool IsMinorenne { get; set; }
+    [Parameter] public EventCallback<RegistraConsensoRequest> OnFirmaConfermata { get; set; }
+    [Parameter] public EventCallback OnAnnullato { get; set; }
+
+    private readonly string CanvasId = $"sig-pad-{Guid.NewGuid():N}";
+    private bool ConsensoSanitario = true;
+    private bool ConsensoRichiami;
+    private bool ConsensoMarketing;
+    private string? GenitoreNomeCognome;
+    private string? GenitoreCodfis;
+    private string? Errore;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            try { await JS.InvokeVoidAsync("otticaInitSignaturePad", CanvasId); } catch { }
+        }
+    }
+
+    private async Task PulisciFirma()
+    {
+        Errore = null;
+        try { await JS.InvokeVoidAsync("otticaClearSignature", CanvasId); } catch { }
+    }
+
+    private async Task ConfermaFirma()
+    {
+        Errore = null;
+        if (IsMinorenne && string.IsNullOrWhiteSpace(GenitoreNomeCognome))
+        {
+            Errore = "Cliente minorenne: inserire Nome e Cognome del genitore/tutore.";
+            return;
+        }
+
+        string dataUrl = "";
+        try { dataUrl = await JS.InvokeAsync<string>("otticaGetSignatureDataUrl", CanvasId); } catch { }
+
+        if (string.IsNullOrWhiteSpace(dataUrl))
+        {
+            Errore = "Apponi prima la firma nel riquadro bianco.";
+            return;
+        }
+
+        var req = new RegistraConsensoRequest(
+            VersioneInformativa: "GDPR-SAN-2026.1",
+            ConsensoSanitario: ConsensoSanitario,
+            ConsensoRichiami: ConsensoRichiami,
+            ConsensoMarketing: ConsensoMarketing,
+            GenitoreNomeCognome: GenitoreNomeCognome,
+            GenitoreCodfis: GenitoreCodfis,
+            ModalitaRaccolta: "Firma Digitale Tablet (SHA-256)",
+            Note: "Firmato digitalmente su tablet al banco",
+            FirmaBase64: dataUrl);
+
+        await OnFirmaConfermata.InvokeAsync(req);
+    }
+
+    private Task Annulla() => OnAnnullato.InvokeAsync();
+}
