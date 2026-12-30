@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using OtticaNET11.Shared.Features.Clienti;
 using OtticaNET11.Shared.Features.Lenti;
 using OtticaNET11.Shared.Features.Occhiali;
+using OtticaNET11.Shared.Features.Privacy;
 using OtticaNET11.Shared.Features.Utenti;
 using OtticaNET11.Shared.Security;
 
@@ -110,5 +111,40 @@ public sealed class OtticaApiClient(HttpClient http, SessionAuthState authState)
         AttachToken();
         var res = await http.PutAsJsonAsync($"/api/lenti/{id}", req);
         return res.IsSuccessStatusCode ? await res.Content.ReadFromJsonAsync<LenteContattoDto>() : null;
+    }
+
+    // --- PRIVACY SANITARIA (GDPR & MDR) ---
+    public async Task<StatoPrivacyClienteDto?> GetStatoPrivacyAsync(int codcli)
+    {
+        AttachToken();
+        var res = await http.GetAsync($"/api/clienti/{codcli}/privacy");
+        return res.IsSuccessStatusCode ? await res.Content.ReadFromJsonAsync<StatoPrivacyClienteDto>() : null;
+    }
+
+    public async Task<ConsensoPrivacyDto?> RegistraConsensoAsync(int codcli, RegistraConsensoRequest req)
+    {
+        AttachToken();
+        var res = await http.PostAsJsonAsync($"/api/clienti/{codcli}/privacy/consenso", req);
+        return res.IsSuccessStatusCode ? await res.Content.ReadFromJsonAsync<ConsensoPrivacyDto>() : null;
+    }
+
+    public async Task RegistraStampaInformativaAsync(int codcli)
+    {
+        AttachToken();
+        await http.PostAsync($"/api/clienti/{codcli}/privacy/audit-stampa", null);
+    }
+
+    public async Task<string?> EsportaFascicoloJsonAsync(int codcli)
+    {
+        AttachToken();
+        var res = await http.GetAsync($"/api/clienti/{codcli}/privacy/export");
+        return res.IsSuccessStatusCode ? await res.Content.ReadAsStringAsync() : null;
+    }
+
+    public async Task<EsitoOblioDto?> EseguiOblioAsync(int codcli, string motivo)
+    {
+        AttachToken();
+        var res = await http.PostAsJsonAsync($"/api/clienti/{codcli}/privacy/oblio", new RichiestaOblioRequest(motivo));
+        return res.IsSuccessStatusCode ? await res.Content.ReadFromJsonAsync<EsitoOblioDto>() : null;
     }
 }

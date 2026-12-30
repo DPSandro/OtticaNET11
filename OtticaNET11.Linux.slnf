@@ -2,12 +2,12 @@
   "solution": {
     "path": "OtticaNET11.slnx",
     "projects": [
-      "src/OtticaNET11.AppHost/OtticaNET11.AppHost.csproj",
-      "src/OtticaNET11.ServiceDefaults/OtticaNET11.ServiceDefaults.csproj",
-      "src/OtticaNET11.Api/OtticaNET11.Api.csproj",
-      "src/OtticaNET11.Shared/OtticaNET11.Shared.csproj",
-      "tests/OtticaNET11.Tests/OtticaNET11.Tests.csproj"
+      "src\\OtticaNET11.Api\\OtticaNET11.Api.csproj",
+      "src\\OtticaNET11.AppHost\\OtticaNET11.AppHost.csproj",
+      "src\\OtticaNET11.ServiceDefaults\\OtticaNET11.ServiceDefaults.csproj",
+      "src\\OtticaNET11.Shared\\OtticaNET11.Shared.csproj",
+      "src\\OtticaNET11.Web\\OtticaNET11.Web.csproj",
+      "tests\\OtticaNET11.Tests\\OtticaNET11.Tests.csproj"
     ]
   }
 }
-
