@@ -147,4 +147,39 @@ public sealed class OtticaApiClient(HttpClient http, SessionAuthState authState)
         var res = await http.PostAsJsonAsync($"/api/clienti/{codcli}/privacy/oblio", new RichiestaOblioRequest(motivo));
         return res.IsSuccessStatusCode ? await res.Content.ReadFromJsonAsync<EsitoOblioDto>() : null;
     }
+
+    // --- GESTIONE OPERATORI ---
+    public async Task<List<UtenteDto>> GetUtentiAsync()
+    {
+        AttachToken();
+        return await http.GetFromJsonAsync<List<UtenteDto>>("/api/utenti") ?? [];
+    }
+
+    public async Task<(bool Ok, string? Errore)> CreaUtenteAsync(CreaUtenteRequest req)
+    {
+        AttachToken();
+        var res = await http.PostAsJsonAsync("/api/utenti", req);
+        return res.IsSuccessStatusCode ? (true, null) : (false, await res.Content.ReadAsStringAsync());
+    }
+
+    public async Task<bool> AggiornaUtenteAsync(Guid id, AggiornaUtenteRequest req)
+    {
+        AttachToken();
+        var res = await http.PutAsJsonAsync($"/api/utenti/{id}", req);
+        return res.IsSuccessStatusCode;
+    }
+
+    public async Task<bool> ResetPasswordUtenteAsync(Guid id, string nuovaPassword)
+    {
+        AttachToken();
+        var res = await http.PatchAsJsonAsync($"/api/utenti/{id}/password", new ResetPasswordRequest(nuovaPassword));
+        return res.IsSuccessStatusCode;
+    }
+
+    public async Task<bool> CambiaMiaPasswordAsync(string vecchiaPassword, string nuovaPassword)
+    {
+        AttachToken();
+        var res = await http.PostAsJsonAsync("/api/utenti/cambia-mia-password", new CambiaMiaPasswordRequest(vecchiaPassword, nuovaPassword));
+        return res.IsSuccessStatusCode;
+    }
 }

@@ -50,10 +50,18 @@ else
             <span>OtticaNET 11 | @(string.IsNullOrEmpty(MessaggioStato) ? "Pronto" : MessaggioStato)</span>
             <span>
                 Utente: <strong>@AuthState.NomeCompleto</strong> (@AuthState.Ruolo) | DB: OtticaNet
-                <button class="btn-legacy" style="margin-left:10px; padding:1px 6px" @onclick="Esci">Esci</button>
+                <button class="btn-legacy" style="margin-left:10px; padding:1px 6px" @onclick="() => MostraOperatori = true">
+                    @(AuthState.IsTitolare ? "👥 Operatori" : "🔑 Password")
+                </button>
+                <button class="btn-legacy" style="margin-left:4px; padding:1px 6px" @onclick="Esci">Esci</button>
             </span>
         </div>
     </div>
+
+    @if (MostraOperatori)
+    {
+        <ModaleOperatori IsTitolare="AuthState.IsTitolare" OnChiuso="() => MostraOperatori = false" />
+    }
 }
 
 @code {
@@ -62,6 +70,7 @@ else
     private string? ErroreLogin;
     private string? MessaggioStato;
     private ClienteDto? ClienteSelezionato;
+    private bool MostraOperatori;
 
     private async Task GestisciInvioLogin(KeyboardEventArgs e)
     {
@@ -97,6 +106,7 @@ else
     {
         ClienteSelezionato = null;
         MessaggioStato = null;
+        MostraOperatori = false;
         AuthState.Logout();
     }
 }

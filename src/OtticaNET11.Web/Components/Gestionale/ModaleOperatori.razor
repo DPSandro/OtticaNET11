@@ -1,0 +1,86 @@
+<div class="modal-backdrop" @onclick="Chiudi">
+    <div class="modal-window" style="width:820px" @onclick:stopPropagation="true">
+        <div class="fascia-header">
+            <span class="fascia-title" style="min-width:auto">👥 Gestione Operatori &amp; Sicurezza Account</span>
+            <button class="btn-legacy" style="margin-left:auto" @onclick="Chiudi">Chiudi</button>
+        </div>
+
+        @if (!string.IsNullOrEmpty(Messaggio))
+        {
+            <div style="background:#fff; border:1px solid #2b4c7e; padding:5px 8px; font-weight:600; color:#1e3a8a">@Messaggio</div>
+        }
+
+        @if (IsTitolare)
+        {
+            <div class="eye-box">
+                <div class="eye-box-title">Nuovo Operatore (Ottico / Commesso / Titolare)</div>
+                <div class="form-row">
+                    <div class="field"><label>Username</label><input type="text" class="w-md" @bind="NuovoUsername" placeholder="es. marco.ottico" /></div>
+                    <div class="field"><label>Nome Completo</label><input type="text" class="w-lg" @bind="NuovoNome" placeholder="es. Marco Rossi" /></div>
+                    <div class="field">
+                        <label>Ruolo</label>
+                        <select @bind="NuovoRuolo">
+                            <option value="@Ruoli.Ottico">Ottico (Clinica + Vendita)</option>
+                            <option value="@Ruoli.Commesso">Commesso (Solo Anagrafica)</option>
+                            <option value="@Ruoli.Titolare">Titolare (Accesso Totale)</option>
+                        </select>
+                    </div>
+                    <div class="field"><label>Password (min. 8)</label><input type="password" class="w-md" @bind="NuovaPassword" /></div>
+                    <button class="btn-legacy" @onclick="CreaOperatore">➕ Crea</button>
+                </div>
+            </div>
+
+            <div class="table-scroll" style="max-height:220px">
+                <table class="legacy-table">
+                    <thead>
+                        <tr>
+                            <th>Username</th>
+                            <th>Nome Completo</th>
+                            <th>Ruolo</th>
+                            <th>Stato</th>
+                            <th>Azioni Titolare</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var u in Operatori)
+                        {
+                            <tr>
+                                <td><strong>@u.Username</strong></td>
+                                <td>@u.NomeCompleto</td>
+                                <td>@u.Ruolo</td>
+                                <td>@(u.Attivo ? "✅ Attivo" : "⛔ Disattivato")</td>
+                                <td style="display:flex; gap:6px">
+                                    <button class="btn-legacy" @onclick="() => ToggleAttivo(u)">
+                                        @(u.Attivo ? "Disattiva" : "Riattiva")
+                                    </button>
+                                    <button class="btn-legacy" @onclick="() => SelezionaPerReset(u)">
+                                        🔑 Reset Password
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            @if (OperatorePerReset is not null)
+            {
+                <div class="form-row" style="background:#fffbeb; border:1px solid #d97706; padding:6px">
+                    <span>Reset password per <strong>@OperatorePerReset.Username</strong> (@OperatorePerReset.NomeCompleto):</span>
+                    <input type="password" class="w-md" @bind="PasswordReset" placeholder="Nuova password (min. 8)" />
+                    <button class="btn-legacy" @onclick="ConfermaResetPassword">Salva Nuova Password</button>
+                    <button class="btn-legacy" @onclick="() => OperatorePerReset = null">Annulla</button>
+                </div>
+            }
+        }
+
+        <div class="eye-box">
+            <div class="eye-box-title">Cambia la Tua Password Personale</div>
+            <div class="form-row">
+                <div class="field"><label>Password Attuale</label><input type="password" class="w-md" @bind="MiaVecchiaPwd" /></div>
+                <div class="field"><label>Nuova Password (min. 8)</label><input type="password" class="w-md" @bind="MiaNuovaPwd" /></div>
+                <button class="btn-legacy" @onclick="CambiaMiaPassword">💾 Aggiorna Mia Password</button>
+            </div>
+        </div>
+    </div>
+</div>
