@@ -111,7 +111,8 @@
     </div>
 
     <div class="fascia-actions">
-        <button class="btn-legacy" disabled="@(!PuoModificare || Codcli is null)" @onclick="NuovaScheda">📄 Nuova</button>
-        <button class="btn-legacy" disabled="@(!PuoModificare || Codcli is null)" @onclick="Salva">💾 Salva</button>
+        <button class="btn-legacy" disabled="@(!PuoModificare || Cliente is null)" @onclick="NuovaScheda">📄 Nuova</button>
+        <button class="btn-legacy" disabled="@(!PuoModificare || Cliente is null)" @onclick="Salva">💾 Salva</button>
+        <button class="btn-legacy" disabled="@(Cliente is null || SchedaCorrente is null)" @onclick="StampaScheda">🖨️ Stampa</button>
     </div>
 </div>

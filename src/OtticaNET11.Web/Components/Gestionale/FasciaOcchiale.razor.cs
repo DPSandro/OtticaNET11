@@ -1,5 +1,6 @@
-
 using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
+using OtticaNET11.Shared.Features.Clienti;
 using OtticaNET11.Shared.Features.Occhiali;
 using OtticaNET11.Web.Services;
 
@@ -8,11 +9,13 @@ namespace OtticaNET11.Web.Components.Gestionale;
 public partial class FasciaOcchiale
 {
     [Inject] private OtticaApiClient Api { get; set; } = default!;
+    [Inject] private IJSRuntime JS { get; set; } = default!;
 
-    [Parameter] public int? Codcli { get; set; }
+    [Parameter] public ClienteDto? Cliente { get; set; }
     [Parameter] public bool PuoModificare { get; set; }
     [Parameter] public EventCallback<string> OnNotifica { get; set; }
 
+    private int? Codcli => Cliente?.Codcli;
     private int? _ultimoCodcliCaricato;
     private List<OcchialeDto> Storico = [];
     private int IndiceCorrente = -1;
@@ -85,58 +88,20 @@ public partial class FasciaOcchiale
 
         var req = new SalvaOcchialeRequest
         {
-            Codcli = Codcli.Value,
-            Ocnsk = SchedaCorrente?.Ocnsk,
-            Ocdatask = Ocdatask,
-            Ocrlodsph = Ocrlodsph,
-            Ocrlossph = Ocrlossph,
-            Ocrlodcyl = Ocrlodcyl,
-            Ocrloscyl = Ocrloscyl,
-            Ocrlodax = Ocrlodax,
-            Ocrlosax = Ocrlosax,
-            Ocrlodadd = Ocrlodadd,
-            Ocrlosadd = Ocrlosadd,
-            Ocrloddp = Ocrloddp,
-            Ocrlosdp = Ocrlosdp,
-            Ocrlodvs = Ocrlodvs,
-            Ocrlosvs = Ocrlosvs,
-            Ocrldom = Ocrldom,
-            Ocrvodsph = Ocrvodsph,
-            Ocrvossph = Ocrvossph,
-            Ocrvodcyl = Ocrvodcyl,
-            Ocrvoscyl = Ocrvoscyl,
-            Ocrvodax = Ocrvodax,
-            Ocrvosax = Ocrvosax,
-            Ocrvodadd = Ocrvodadd,
-            Ocrvosadd = Ocrvosadd,
-            Ocrvoddp = Ocrvoddp,
-            Ocrvosdp = Ocrvosdp,
-            Ocrvodvs = Ocrvodvs,
-            Ocrvosvs = Ocrvosvs,
-            Ocrlmntmrc = Ocrlmntmrc,
-            Ocrlmntmod = Ocrlmntmod,
-            Ocrlmntcol = Ocrlmntcol,
-            Ocrlmntcal = Ocrlmntcal,
-            Ocrllenmrc = Ocrllenmrc,
-            Ocrllenmod = Ocrllenmod,
-            Ocrllencol = Ocrllencol,
-            Ocrllendia = Ocrllendia,
-            Ocrllentrat = Ocrllentrat,
-            Ocrllenh = Ocrllenh,
-            Ocrllenlav = Ocrllenlav,
-            Ocrvmntmrc = Ocrvmntmrc,
-            Ocrvmntmod = Ocrvmntmod,
-            Ocrvmntcol = Ocrvmntcol,
-            Ocrvmntcal = Ocrvmntcal,
-            Ocrvlenmrc = Ocrvlenmrc,
-            Ocrvlenmod = Ocrvlenmod,
-            Ocrvlencol = Ocrvlencol,
-            Ocrvlendia = Ocrvlendia,
-            Ocrvlentrat = Ocrvlentrat,
-            Ocrvlenh = Ocrvlenh,
-            Ocrvlenlav = Ocrvlenlav,
-            Oclnote = Oclnote,
-            Ocvnote = Ocvnote
+            Codcli = Codcli.Value, Ocnsk = SchedaCorrente?.Ocnsk, Ocdatask = Ocdatask,
+            Ocrlodsph = Ocrlodsph, Ocrlossph = Ocrlossph, Ocrlodcyl = Ocrlodcyl, Ocrloscyl = Ocrloscyl,
+            Ocrlodax = Ocrlodax, Ocrlosax = Ocrlosax, Ocrlodadd = Ocrlodadd, Ocrlosadd = Ocrlosadd,
+            Ocrloddp = Ocrloddp, Ocrlosdp = Ocrlosdp, Ocrlodvs = Ocrlodvs, Ocrlosvs = Ocrlosvs, Ocrldom = Ocrldom,
+            Ocrvodsph = Ocrvodsph, Ocrvossph = Ocrvossph, Ocrvodcyl = Ocrvodcyl, Ocrvoscyl = Ocrvoscyl,
+            Ocrvodax = Ocrvodax, Ocrvosax = Ocrvosax, Ocrvodadd = Ocrvodadd, Ocrvosadd = Ocrvosadd,
+            Ocrvoddp = Ocrvoddp, Ocrvosdp = Ocrvosdp, Ocrvodvs = Ocrvodvs, Ocrvosvs = Ocrvosvs,
+            Ocrlmntmrc = Ocrlmntmrc, Ocrlmntmod = Ocrlmntmod, Ocrlmntcol = Ocrlmntcol, Ocrlmntcal = Ocrlmntcal,
+            Ocrllenmrc = Ocrllenmrc, Ocrllenmod = Ocrllenmod, Ocrllencol = Ocrllencol, Ocrllendia = Ocrllendia,
+            Ocrllentrat = Ocrllentrat, Ocrllenh = Ocrllenh, Ocrllenlav = Ocrllenlav,
+            Ocrvmntmrc = Ocrvmntmrc, Ocrvmntmod = Ocrvmntmod, Ocrvmntcol = Ocrvmntcol, Ocrvmntcal = Ocrvmntcal,
+            Ocrvlenmrc = Ocrvlenmrc, Ocrvlenmod = Ocrvlenmod, Ocrvlencol = Ocrvlencol, Ocrvlendia = Ocrvlendia,
+            Ocrvlentrat = Ocrvlentrat, Ocrvlenh = Ocrvlenh, Ocrvlenlav = Ocrvlenlav,
+            Oclnote = Oclnote, Ocvnote = Ocvnote
         };
 
         var salvata = SchedaCorrente is not null
@@ -154,5 +119,12 @@ public partial class FasciaOcchiale
         {
             await OnNotifica.InvokeAsync("Errore durante il salvataggio della scheda occhiali.");
         }
+    }
+
+    private async Task StampaScheda()
+    {
+        if (Cliente is null || SchedaCorrente is null) return;
+        var html = SchedaPrintHelper.GeneraHtmlOcchiale(Cliente, SchedaCorrente);
+        try { await JS.InvokeVoidAsync("otticaPrintHtml", html); } catch { }
     }
 }

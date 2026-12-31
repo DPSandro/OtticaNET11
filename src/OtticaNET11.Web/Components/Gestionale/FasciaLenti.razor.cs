@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
+using OtticaNET11.Shared.Features.Clienti;
 using OtticaNET11.Shared.Features.Lenti;
 using OtticaNET11.Web.Services;
 
@@ -7,11 +9,13 @@ namespace OtticaNET11.Web.Components.Gestionale;
 public partial class FasciaLenti
 {
     [Inject] private OtticaApiClient Api { get; set; } = default!;
+    [Inject] private IJSRuntime JS { get; set; } = default!;
 
-    [Parameter] public int? Codcli { get; set; }
+    [Parameter] public ClienteDto? Cliente { get; set; }
     [Parameter] public bool PuoModificare { get; set; }
     [Parameter] public EventCallback<string> OnNotifica { get; set; }
 
+    private int? Codcli => Cliente?.Codcli;
     private int? _ultimoCodcliCaricato;
     private List<LenteContattoDto> Storico = [];
     private int IndiceCorrente = -1;
@@ -93,26 +97,11 @@ public partial class FasciaLenti
             Cheratometria: new() { Lnkrodd1 = Lnkrodd1, Lnkrodd2 = Lnkrodd2, Lnkrosd1 = Lnkrosd1, Lnkrosd2 = Lnkrosd2, Lnkrodax = Lnkrodax, Lnkrosax = Lnkrosax, Lnkrodsh = Lnkrodsh, Lnkrossh = Lnkrossh },
             Lac: new()
             {
-                Lacoddt = Lacoddt,
-                Lacosdt = Lacosdt,
-                Lacodmrc = Lacodmrc,
-                Lacosmrc = Lacosmrc,
-                Lacodtp = Lacodtp,
-                Lacostp = Lacostp,
-                Lacodrb = Lacodrb,
-                Lacosrb = Lacosrb,
-                Lacodsph = Lacodsph,
-                Lacossph = Lacossph,
-                Lacodcyl = Lacodcyl,
-                Lacoscyl = Lacoscyl,
-                Lacodax = Lacodax,
-                Lacosax = Lacosax,
-                Lacoddia = Lacoddia,
-                Lacosdia = Lacosdia,
-                Lacodvs = Lacodvs,
-                Lacosvs = Lacosvs,
-                Lacdxnote = Lacdxnote,
-                Lacsxnote = Lacsxnote
+                Lacoddt = Lacoddt, Lacosdt = Lacosdt, Lacodmrc = Lacodmrc, Lacosmrc = Lacosmrc,
+                Lacodtp = Lacodtp, Lacostp = Lacostp, Lacodrb = Lacodrb, Lacosrb = Lacosrb,
+                Lacodsph = Lacodsph, Lacossph = Lacossph, Lacodcyl = Lacodcyl, Lacoscyl = Lacoscyl,
+                Lacodax = Lacodax, Lacosax = Lacosax, Lacoddia = Lacoddia, Lacosdia = Lacosdia,
+                Lacodvs = Lacodvs, Lacosvs = Lacosvs, Lacdxnote = Lacdxnote, Lacsxnote = Lacsxnote
             });
 
         var salvata = SchedaCorrente is not null
@@ -130,5 +119,12 @@ public partial class FasciaLenti
         {
             await OnNotifica.InvokeAsync("Errore durante il salvataggio della scheda L.A.C.");
         }
+    }
+
+    private async Task StampaScheda()
+    {
+        if (Cliente is null || SchedaCorrente is null) return;
+        var html = SchedaPrintHelper.GeneraHtmlLenti(Cliente, SchedaCorrente);
+        try { await JS.InvokeVoidAsync("otticaPrintHtml", html); } catch { }
     }
 }
