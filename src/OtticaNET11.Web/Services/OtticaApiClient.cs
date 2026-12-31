@@ -6,6 +6,7 @@ using OtticaNET11.Shared.Features.Occhiali;
 using OtticaNET11.Shared.Features.Privacy;
 using OtticaNET11.Shared.Features.Utenti;
 using OtticaNET11.Shared.Security;
+using OtticaNET11.Shared.Features.Contabilita;
 
 namespace OtticaNET11.Web.Services;
 
@@ -182,4 +183,45 @@ public sealed class OtticaApiClient(HttpClient http, SessionAuthState authState)
         var res = await http.PostAsJsonAsync("/api/utenti/cambia-mia-password", new CambiaMiaPasswordRequest(vecchiaPassword, nuovaPassword));
         return res.IsSuccessStatusCode;
     }
+        // --- CONTABILITA, FATTURAZIONE ELETTRONICA & TESSERA SANITARIA ---
+    public async Task<ImpostazioniCentroDto> GetImpostazioniCentroAsync()
+    {
+        AttachToken();
+        return await http.GetFromJsonAsync<ImpostazioniCentroDto>("/api/contabilita/impostazioni") ?? new();
+    }
+
+    public async Task<ImpostazioniCentroDto?> SalvaImpostazioniCentroAsync(ImpostazioniCentroDto req)
+    {
+        AttachToken();
+        var res = await http.PutAsJsonAsync("/api/contabilita/impostazioni", req);
+        return res.IsSuccessStatusCode ? await res.Content.ReadFromJsonAsync<ImpostazioniCentroDto>() : null;
+    }
+
+    public async Task<List<DocumentoFiscaleDto>> GetDocumentiClienteAsync(int codcli)
+    {
+        AttachToken();
+        return await http.GetFromJsonAsync<List<DocumentoFiscaleDto>>($"/api/clienti/{codcli}/documenti") ?? [];
+    }
+
+    public async Task<DocumentoFiscaleDto?> EmettiDocumentoAsync(EmettiDocumentoRequest req)
+    {
+        AttachToken();
+        var res = await http.PostAsJsonAsync("/api/contabilita/documenti", req);
+        return res.IsSuccessStatusCode ? await res.Content.ReadFromJsonAsync<DocumentoFiscaleDto>() : null;
+    }
+
+    public async Task<string?> GetXmlSdiAsync(int docId)
+    {
+        AttachToken();
+        var res = await http.GetAsync($"/api/contabilita/documenti/{docId}/xml-sdi");
+        return res.IsSuccessStatusCode ? await res.Content.ReadAsStringAsync() : null;
+    }
+
+    public async Task<EsitoInvioTsDto?> InviaTs730Async(int docId)
+    {
+        AttachToken();
+        var res = await http.PostAsync($"/api/contabilita/documenti/{docId}/invia-ts", null);
+        return res.IsSuccessStatusCode ? await res.Content.ReadFromJsonAsync<EsitoInvioTsDto>() : null;
+    }
+
 }

@@ -1,0 +1,123 @@
+<div class="modal-backdrop" @onclick="Chiudi">
+    <div class="modal-window" style="width:880px" @onclick:stopPropagation="true">
+        <div class="fascia-header">
+            <span class="fascia-title" style="min-width:auto">💶 Fatturazione &amp; Sistema Tessera Sanitaria — @Cliente.Cognome @Cliente.Nome (ID @Cliente.Codcli)</span>
+            <button class="btn-legacy" style="margin-left:auto" @onclick="Chiudi">Chiudi</button>
+        </div>
+
+        <div class="eye-box">
+            <div class="eye-box-title">Nuovo Documento Fiscale</div>
+            <div class="form-row">
+                <div class="field">
+                    <label>Tipo Documento:</label>
+                    <select @bind="TipoDocumento">
+                        <option value="FATTURA_SAN_TS">Fattura Sanitaria (Sistema TS 730)</option>
+                        <option value="FATTURA_ELETTRONICA_SDI">Fattura Elettronica (XML FatturaPA SDI)</option>
+                    </select>
+                </div>
+                <div class="field"><label>Data:</label><input type="date" @bind="DataEmissione" /></div>
+                <div class="field">
+                    <label>Pagamento:</label>
+                    <select @bind="MetodoPagamento" @bind:after="AggiornaTracciabilita">
+                        <option value="MP08">MP08 - Carta / Bancomat (Tracciabile)</option>
+                        <option value="MP05">MP05 - Bonifico (Tracciabile)</option>
+                        <option value="MP01">MP01 - Contanti (Non Tracciabile)</option>
+                    </select>
+                </div>
+                <button class="btn-legacy" style="margin-left:auto" @onclick="PrecompilaDaClinica">⚡ Precompila da Schede</button>
+            </div>
+
+            @if (TipoDocumento == "FATTURA_SAN_TS")
+            {
+                <div class="form-row" style="margin-top:4px; background:#eff6ff; padding:4px; border:1px solid #93c5fd">
+                    <label><input type="checkbox" @bind="PagatoTracciabile" /> Pagamento Tracciabile (Detraibile 730)</label>
+                    <label style="margin-left:14px"><input type="checkbox" @bind="OpposizioneTs" /> Il cliente esercita <strong>Opposizione</strong> all'invio 730</label>
+                    <span style="margin-left:auto; color:#1e3a8a">CF Cliente: <strong>@(Cliente.Codfis ?? "MANCANTE!")</strong></span>
+                </div>
+            }
+            else
+            {
+                <div class="form-row" style="margin-top:4px; background:#fefce8; padding:4px; border:1px solid #fde047">
+                    <div class="field"><label>P.IVA Cliente:</label><input type="text" class="w-md" @bind="PartitaIvaCliente" /></div>
+                    <div class="field"><label>Cod. SDI (7 car.):</label><input type="text" class="w-sm" maxlength="7" @bind="CodiceSdiCliente" /></div>
+                    <div class="field"><label>PEC:</label><input type="text" class="w-lg" @bind="PecCliente" /></div>
+                </div>
+            }
+
+            <div class="table-scroll" style="max-height:140px; margin-top:6px">
+                <table class="legacy-table">
+                    <thead>
+                        <tr><th>Descrizione</th><th>Q.tà</th><th>Prezzo Imp.</th><th>IVA %</th><th>Cod. TS</th><th>Disp. CE</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        @for (int i = 0; i < Righe.Count; i++)
+                        {
+                            var idx = i;
+                            <tr>
+                                <td><input type="text" style="width:100%" @bind="Righe[idx].Descrizione" /></td>
+                                <td><input type="number" class="w-xs" step="1" @bind="Righe[idx].Quantita" /></td>
+                                <td><input type="number" class="w-sm" step="0.01" @bind="Righe[idx].PrezzoUnitario" /></td>
+                                <td>
+                                    <select @bind="Righe[idx].AliquotaIva">
+                                        <option value="4">4%</option>
+                                        <option value="22">22%</option>
+                                        <option value="0">0%</option>
+                                    </select>
+                                </td>
+                                <td>
+                                    <select @bind="Righe[idx].CodiceSpesaTs">
+                                        <option value="AD">AD (Disp. Med.)</option>
+                                        <option value="SR">SR (Prest. Opt.)</option>
+                                    </select>
+                                </td>
+                                <td><input type="checkbox" @bind="Righe[idx].DispositivoMedicoCe" /></td>
+                                <td><button class="btn-legacy btn-danger" @onclick="() => Righe.RemoveAt(idx)">✖</button></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="form-row" style="margin-top:6px">
+                <button class="btn-legacy" @onclick="AggiungiRiga">➕ Aggiungi Riga</button>
+                <span style="margin-left:auto; font-size:13px">
+                    Totale Documento (IVA incl.): <strong>€ @TotaleCalcolato.ToString("0.00")</strong>
+                </span>
+                <button class="btn-legacy" style="padding:5px 14px; background:#bbf7d0; border-color:#15803d" @onclick="Emetti">
+                    ✅ Emetti Documento
+                </button>
+            </div>
+        </div>
+
+        <div class="table-scroll" style="max-height:170px">
+            <table class="legacy-table">
+                <thead>
+                    <tr><th>N°/Anno</th><th>Data</th><th>Tipo</th><th>Totale</th><th>Stato SDI</th><th>Stato TS 730</th><th>Azioni</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var d in Storico)
+                    {
+                        <tr>
+                            <td><strong>@d.Numero/@d.Anno</strong></td>
+                            <td>@d.DataEmissione.ToString("dd/MM/yyyy")</td>
+                            <td>@(d.TipoDocumento == "FATTURA_ELETTRONICA_SDI" ? "Elettronica SDI" : "Sanitaria TS")</td>
+                            <td>€ @d.TotaleDocumento.ToString("0.00")</td>
+                            <td>@d.StatoSdi</td>
+                            <td>@d.StatoTs @(d.ProtocolloTs is not null ? $"({d.ProtocolloTs})" : "")</td>
+                            <td style="display:flex; gap:4px">
+                                @if (d.TipoDocumento == "FATTURA_ELETTRONICA_SDI")
+                                {
+                                    <button class="btn-legacy" @onclick="() => ScaricaXmlSdi(d)">📥 XML SDI</button>
+                                }
+                                else if (d.StatoTs != "OPPOSIZIONE")
+                                {
+                                    <button class="btn-legacy" @onclick="() => InviaTs(d)">🏥 Tracciato 730</button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

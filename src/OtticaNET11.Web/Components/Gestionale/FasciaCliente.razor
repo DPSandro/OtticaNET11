@@ -73,6 +73,7 @@
         @if (ClienteCorrente is not null)
         {
             <button class="btn-legacy" @onclick="() => MostraPrivacy = true">🛡️ Privacy</button>
+            <button class="btn-legacy" @onclick="() => MostraFatturazione = true">💶 Fatture / TS</button>
         }
         @if (IsTitolare && Codcli.HasValue)
         {
@@ -129,4 +130,11 @@
                    OnChiuso="() => MostraPrivacy = false"
                    OnConsensoAggiornato="flag => FlagPrivacy = flag"
                    OnNotifica="OnNotifica" />
+}
+
+@if (MostraFatturazione && ClienteCorrente is not null)
+{
+    <ModaleFatturazione Cliente="ClienteCorrente"
+                        OnChiuso="() => MostraFatturazione = false"
+                        OnNotifica="OnNotifica" />
 }

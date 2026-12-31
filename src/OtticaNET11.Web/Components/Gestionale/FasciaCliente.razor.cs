@@ -30,6 +30,7 @@ public partial class FasciaCliente
 
     private bool MostraRicerca;
     private bool MostraPrivacy;
+    private bool MostraFatturazione;
     private string FiltroRicerca = "";
     private List<ClienteDto> RisultatiRicerca = [];
 

@@ -50,7 +50,11 @@ else
             <span>OtticaNET 11 | @(string.IsNullOrEmpty(MessaggioStato) ? "Pronto" : MessaggioStato)</span>
             <span>
                 Utente: <strong>@AuthState.NomeCompleto</strong> (@AuthState.Ruolo) | DB: OtticaNet
-                <button class="btn-legacy" style="margin-left:10px; padding:1px 6px" @onclick="() => MostraOperatori = true">
+                @if (AuthState.IsTitolare)
+                {
+                    <button class="btn-legacy" style="margin-left:8px; padding:1px 6px" @onclick="() => MostraImpostazioniFiscali = true">⚙️ Dati Fiscali</button>
+                }
+                <button class="btn-legacy" style="margin-left:4px; padding:1px 6px" @onclick="() => MostraOperatori = true">
                     @(AuthState.IsTitolare ? "👥 Operatori" : "🔑 Password")
                 </button>
                 <button class="btn-legacy" style="margin-left:4px; padding:1px 6px" @onclick="Esci">Esci</button>
@@ -62,6 +66,11 @@ else
     {
         <ModaleOperatori IsTitolare="AuthState.IsTitolare" OnChiuso="() => MostraOperatori = false" />
     }
+
+    @if (MostraImpostazioniFiscali)
+    {
+        <ModaleImpostazioniFiscali OnChiuso="() => MostraImpostazioniFiscali = false" OnNotifica="MostraMessaggio" />
+    }
 }
 
 @code {
@@ -71,6 +80,7 @@ else
     private string? MessaggioStato;
     private ClienteDto? ClienteSelezionato;
     private bool MostraOperatori;
+    private bool MostraImpostazioniFiscali;
 
     private async Task GestisciInvioLogin(KeyboardEventArgs e)
     {
@@ -107,6 +117,7 @@ else
         ClienteSelezionato = null;
         MessaggioStato = null;
         MostraOperatori = false;
+        MostraImpostazioniFiscali = false;
         AuthState.Logout();
     }
 }
