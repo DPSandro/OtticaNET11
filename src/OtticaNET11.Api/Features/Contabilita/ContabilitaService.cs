@@ -31,6 +31,9 @@ public static class ContabilitaService
                 iban = @Iban,
                 telefono = @Telefono,
                 email_pec = @EmailPec,
+                sts_ambiente = @StsAmbiente,
+                sts_username = @StsUsername,
+                sts_password = @StsPassword,
                 sts_codice_regione = @StsCodiceRegione,
                 sts_codice_asl = @StsCodiceAsl,
                 sts_codice_ssa = @StsCodiceSsa,
@@ -46,7 +49,17 @@ public static class ContabilitaService
     {
         await using var conn = await ds.OpenConnectionAsync(ct);
         var docs = (await conn.QueryAsync<DocumentoFiscaleDto>(
-            "SELECT * FROM documenti_fiscali WHERE codcli = @Codcli ORDER BY anno DESC, numero DESC, id DESC;",
+            """
+            SELECT id, codcli, tipo_documento, numero, anno, data_emissione,
+                   imponibile_totale, iva_totale, totale_documento, metodo_pagamento,
+                   pagato_tracciabile, opposizione_ts, stato_sdi, stato_ts,
+                   protocollo_ts, esito_descrizione_ts,
+                   (ricevuta_ts_pdf_base64 IS NOT NULL AND ricevuta_ts_pdf_base64 <> '') AS ha_ricevuta_pdf,
+                   note, operatore_username
+            FROM documenti_fiscali
+            WHERE codcli = @Codcli
+            ORDER BY anno DESC, numero DESC, id DESC;
+            """,
             new { Codcli = codcli })).ToList();
 
         foreach (var d in docs)
@@ -144,24 +157,5 @@ public static class ContabilitaService
     {
         await using var conn = await ds.OpenConnectionAsync(ct);
         return await conn.QuerySingleOrDefaultAsync<string?>("SELECT xml_fattura_pa FROM documenti_fiscali WHERE id = @Id;", new { Id = id });
-    }
-
-    public static async Task<EsitoInvioTsDto?> PreparaEInviaTsAsync(NpgsqlDataSource ds, int id, CancellationToken ct)
-    {
-        await using var conn = await ds.OpenConnectionAsync(ct);
-        var doc = await conn.QuerySingleOrDefaultAsync<DocumentoFiscaleDto>("SELECT * FROM documenti_fiscali WHERE id = @Id;", new { Id = id });
-        if (doc is null) return null;
-
-        var righe = (await conn.QueryAsync<RigaDocumentoDto>("SELECT * FROM documenti_fiscali_righe WHERE documento_id = @Id ORDER BY numero_linea;", new { Id = id })).ToList();
-        doc.Righe.AddRange(righe);
-
-        var cliente = await conn.QuerySingleAsync<ClienteDto>("SELECT * FROM clienti WHERE codcli = @Codcli;", new { doc.Codcli });
-        var centro = await GetImpostazioniAsync(ds, ct);
-        var xml730 = TesseraSanitariaService.GeneraXml730(centro, cliente, doc);
-
-        var protocollo = $"STS-{DateTime.UtcNow:yyyyMMddHHmmss}-{doc.Id}";
-        await conn.ExecuteAsync("UPDATE documenti_fiscali SET stato_ts = 'INVIATO_730', protocollo_ts = @Prot WHERE id = @Id;", new { Prot = protocollo, Id = id });
-
-        return new EsitoInvioTsDto(true, $"Tracciato 730 generato e registrato (Protocollo {protocollo}).", protocollo, xml730);
     }
 }

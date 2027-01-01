@@ -13,6 +13,9 @@ public sealed record ImpostazioniCentroDto
     public string? Iban { get; init; }
     public string? Telefono { get; init; }
     public string? EmailPec { get; init; }
+    public string StsAmbiente { get; init; } = "COLLAUDO";
+    public string? StsUsername { get; init; }
+    public string? StsPassword { get; init; }
     public string? StsCodiceRegione { get; init; }
     public string? StsCodiceAsl { get; init; }
     public string? StsCodiceSsa { get; init; }
@@ -50,6 +53,8 @@ public sealed record DocumentoFiscaleDto
     public string StatoSdi { get; init; } = "NON_RICHIESTO";
     public string StatoTs { get; init; } = "DA_INVIARE";
     public string? ProtocolloTs { get; init; }
+    public string? EsitoDescrizioneTs { get; init; }
+    public bool HaRicevutaPdf { get; init; }
     public string? Note { get; init; }
     public string OperatoreUsername { get; init; } = "";
     public List<RigaDocumentoDto> Righe { get; init; } = [];

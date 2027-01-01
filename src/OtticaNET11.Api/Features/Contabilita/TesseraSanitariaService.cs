@@ -12,9 +12,10 @@ public static class TesseraSanitariaService
 {
     public static string GeneraXml730(ImpostazioniCentroDto centro, ClienteDto cliente, DocumentoFiscaleDto doc)
     {
+        var isCollaudo = IsCollaudo(centro);
         var cfCittadino = (cliente.Codfis ?? "").Trim().ToUpperInvariant();
-        var cfCifrato = CifraConSanitelCfSePresente(cfCittadino);
-        var pincodeCifrato = CifraConSanitelCfSePresente(centro.StsPincode ?? "");
+        var cfCifrato = CifraConSanitelCf(cfCittadino, isCollaudo);
+        var pincodeCifrato = CifraConSanitelCf(centro.StsPincode ?? "", isCollaudo);
 
         var root = new XElement("precompilata",
             new XElement("proprietario",
@@ -52,12 +53,16 @@ public static class TesseraSanitariaService
         return new XDocument(new XDeclaration("1.0", "UTF-8", null), root).ToString();
     }
 
-    private static string CifraConSanitelCfSePresente(string testoInChiaro)
+    public static bool IsCollaudo(ImpostazioniCentroDto centro) =>
+        !string.Equals(centro.StsAmbiente, "PRODUZIONE", StringComparison.OrdinalIgnoreCase);
+
+    public static string CifraConSanitelCf(string testoInChiaro, bool isCollaudo)
     {
         if (string.IsNullOrWhiteSpace(testoInChiaro))
             return "";
 
-        var certPath = Path.Combine(AppContext.BaseDirectory, "certs", "SanitelCF.cer");
+        var fileName = isCollaudo ? "SanitelCF_collaudo.cer" : "SanitelCF.cer";
+        var certPath = Path.Combine(AppContext.BaseDirectory, "certs", fileName);
         if (!File.Exists(certPath))
             return testoInChiaro;
 

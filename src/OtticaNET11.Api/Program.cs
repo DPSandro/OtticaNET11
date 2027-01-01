@@ -44,6 +44,7 @@ builder.Services.AddOpenApi(options =>
 
 builder.Services.AddSingleton<DbInitializer>();
 builder.Services.AddSingleton<JwtTokenGenerator>();
+builder.Services.AddHttpClient("MEF_STS");
 
 var jwtSecret = builder.Configuration["Jwt:Secret"]
     ?? throw new InvalidOperationException("Configurare 'Jwt:Secret' in User Secrets o variabili d'ambiente.");
@@ -101,6 +102,5 @@ app.MapGet("/api/health/db", async (NpgsqlDataSource dataSource) =>
 .WithTags("Health");
 
 app.MapAllEndpoints();
-
 
 app.Run();

@@ -42,10 +42,24 @@ public sealed class ContabilitaEndpoints : IEndpoint
             return xml is null ? Results.NotFound() : Results.Text(xml, "application/xml");
         });
 
-        group.MapPost("/documenti/{id:int}/invia-ts", async (int id, NpgsqlDataSource ds, CancellationToken ct) =>
+        group.MapPost("/documenti/{id:int}/invia-ts", async (int id, IHttpClientFactory httpFactory, NpgsqlDataSource ds, CancellationToken ct) =>
         {
-            var esito = await ContabilitaService.PreparaEInviaTsAsync(ds, id, ct);
+            using var http = httpFactory.CreateClient("MEF_STS");
+            var esito = await TesseraSanitariaWorkflowService.TrasmettiTelematicoAsync(ds, http, id, ct);
             return esito is null ? Results.NotFound() : Results.Ok(esito);
+        });
+
+        group.MapPost("/documenti/{id:int}/verifica-esito-ts", async (int id, IHttpClientFactory httpFactory, NpgsqlDataSource ds, CancellationToken ct) =>
+        {
+            using var http = httpFactory.CreateClient("MEF_STS");
+            var esito = await TesseraSanitariaWorkflowService.VerificaEsitoERicevutaAsync(ds, http, id, ct);
+            return esito is null ? Results.NotFound() : Results.Ok(esito);
+        });
+
+        group.MapGet("/documenti/{id:int}/ricevuta-ts-pdf", async (int id, NpgsqlDataSource ds, CancellationToken ct) =>
+        {
+            var pdfBytes = await TesseraSanitariaWorkflowService.GetRicevutaPdfAsync(ds, id, ct);
+            return pdfBytes is null ? Results.NotFound() : Results.File(pdfBytes, "application/pdf", $"Ricevuta_STS_{id}.pdf");
         });
     }
 }
