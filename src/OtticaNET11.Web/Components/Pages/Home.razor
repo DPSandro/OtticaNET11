@@ -53,6 +53,7 @@ else
                 @if (AuthState.IsTitolare)
                 {
                     <button class="btn-legacy" style="margin-left:8px; padding:1px 6px" @onclick="() => MostraImpostazioniFiscali = true">⚙️ Dati Fiscali</button>
+                    <button class="btn-legacy" style="margin-left:4px; padding:1px 6px" @onclick="() => MostraInvioMassivoTs = true">📤 Invio Massivo TS</button>
                 }
                 <button class="btn-legacy" style="margin-left:4px; padding:1px 6px" @onclick="() => MostraOperatori = true">
                     @(AuthState.IsTitolare ? "👥 Operatori" : "🔑 Password")
@@ -71,6 +72,11 @@ else
     {
         <ModaleImpostazioniFiscali OnChiuso="() => MostraImpostazioniFiscali = false" OnNotifica="MostraMessaggio" />
     }
+
+    @if (MostraInvioMassivoTs)
+    {
+        <ModaleInvioMassivoTs OnChiuso="() => MostraInvioMassivoTs = false" OnNotifica="MostraMessaggio" />
+    }
 }
 
 @code {
@@ -81,6 +87,7 @@ else
     private ClienteDto? ClienteSelezionato;
     private bool MostraOperatori;
     private bool MostraImpostazioniFiscali;
+    private bool MostraInvioMassivoTs;
 
     private async Task GestisciInvioLogin(KeyboardEventArgs e)
     {
@@ -118,6 +125,7 @@ else
         MessaggioStato = null;
         MostraOperatori = false;
         MostraImpostazioniFiscali = false;
+        MostraInvioMassivoTs = false;
         AuthState.Logout();
     }
 }

@@ -236,5 +236,18 @@ public sealed class OtticaApiClient(HttpClient http, SessionAuthState authState)
         var res = await http.GetAsync($"/api/contabilita/documenti/{docId}/ricevuta-ts-pdf");
         return res.IsSuccessStatusCode ? await res.Content.ReadAsByteArrayAsync() : null;
     }
+        public async Task<List<VoceCodaTsDto>> GetCodaTs730Async()
+    {
+        AttachToken();
+        return await http.GetFromJsonAsync<List<VoceCodaTsDto>>("/api/contabilita/coda-ts") ?? [];
+    }
+
+    public async Task<EsitoInvioTsDto?> InviaLottoTs730Async(List<int> documentoIds)
+    {
+        AttachToken();
+        var res = await http.PostAsJsonAsync("/api/contabilita/invia-lotto-ts", new InvioLottoTsRequest(documentoIds));
+        return res.IsSuccessStatusCode ? await res.Content.ReadFromJsonAsync<EsitoInvioTsDto>() : null;
+    }
+
 
 }

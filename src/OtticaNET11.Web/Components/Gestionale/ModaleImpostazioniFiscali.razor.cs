@@ -22,10 +22,15 @@ public partial class ModaleImpostazioniFiscali
     private string? Iban;
     private string? Telefono;
     private string? EmailPec;
+    private string StsAmbiente = "COLLAUDO";
+    private string? StsUsername;
+    private string? StsPassword;
     private string? StsCodiceRegione;
     private string? StsCodiceAsl;
     private string? StsCodiceSsa;
     private string? StsPincode;
+    private string StsFrequenzaInvio = "MANUALE";
+    private string StsOraInvio = "20:30";
 
     protected override async Task OnInitializedAsync()
     {
@@ -41,10 +46,15 @@ public partial class ModaleImpostazioniFiscali
         Iban = dto.Iban;
         Telefono = dto.Telefono;
         EmailPec = dto.EmailPec;
+        StsAmbiente = string.IsNullOrWhiteSpace(dto.StsAmbiente) ? "COLLAUDO" : dto.StsAmbiente;
+        StsUsername = dto.StsUsername;
+        StsPassword = dto.StsPassword;
         StsCodiceRegione = dto.StsCodiceRegione;
         StsCodiceAsl = dto.StsCodiceAsl;
         StsCodiceSsa = dto.StsCodiceSsa;
         StsPincode = dto.StsPincode;
+        StsFrequenzaInvio = string.IsNullOrWhiteSpace(dto.StsFrequenzaInvio) ? "MANUALE" : dto.StsFrequenzaInvio;
+        StsOraInvio = string.IsNullOrWhiteSpace(dto.StsOraInvio) ? "20:30" : dto.StsOraInvio;
     }
 
     private async Task Salva()
@@ -62,15 +72,20 @@ public partial class ModaleImpostazioniFiscali
             Iban = Iban?.Trim().ToUpperInvariant(),
             Telefono = Telefono?.Trim(),
             EmailPec = EmailPec?.Trim(),
+            StsAmbiente = StsAmbiente,
+            StsUsername = StsUsername?.Trim(),
+            StsPassword = StsPassword,
             StsCodiceRegione = StsCodiceRegione?.Trim(),
             StsCodiceAsl = StsCodiceAsl?.Trim(),
             StsCodiceSsa = StsCodiceSsa?.Trim(),
-            StsPincode = StsPincode?.Trim()
+            StsPincode = StsPincode?.Trim(),
+            StsFrequenzaInvio = StsFrequenzaInvio,
+            StsOraInvio = StsOraInvio.Trim()
         };
 
         if (await Api.SalvaImpostazioniCentroAsync(req) is not null)
         {
-            await OnNotifica.InvokeAsync("✅ Impostazioni fiscali e STS salvate.");
+            await OnNotifica.InvokeAsync($"✅ Impostazioni fiscali e STS ({StsAmbiente} — {StsFrequenzaInvio}) salvate.");
             await OnChiuso.InvokeAsync();
         }
     }

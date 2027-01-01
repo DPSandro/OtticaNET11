@@ -1,0 +1,77 @@
+<div class="modal-backdrop" @onclick="Chiudi">
+    <div class="modal-window" style="width:920px" @onclick:stopPropagation="true">
+        <div class="fascia-header">
+            <span class="fascia-title" style="min-width:auto">📤 Invio Massivo &amp; Coda Sistema Tessera Sanitaria (730)</span>
+            <button class="btn-legacy" style="margin-left:auto" @onclick="Chiudi">Chiudi</button>
+        </div>
+
+        <div class="form-row" style="background:#eff6ff; border:1px solid #93c5fd; padding:6px">
+            <span>Da inviare selezionate: <strong>@SelezionateIds.Count</strong> (Totale € <strong>@TotaleSelezionato.ToString("0.00")</strong>)</span>
+            <button class="btn-legacy" style="margin-left:12px" @onclick="SelezionaTuttePronte">☑️ Seleziona tutte le pronte</button>
+            <button class="btn-legacy" @onclick="DeselezionaTutte">⬜ Deseleziona</button>
+            <button class="btn-legacy" style="margin-left:auto; padding:5px 14px; background:#bbf7d0; border-color:#15803d"
+                    disabled="@(SelezionateIds.Count == 0 || InvioInCorso)"
+                    @onclick="InviaLottoSelezionato">
+                @(InvioInCorso ? "⏳ Invio al MEF in corso..." : $"🚀 Invia Lotto ({SelezionateIds.Count}) al MEF")
+            </button>
+        </div>
+
+        <div class="table-scroll" style="max-height:320px">
+            <table class="legacy-table">
+                <thead>
+                    <tr>
+                        <th style="width:28px"></th>
+                        <th>Doc.</th>
+                        <th>Data</th>
+                        <th>Cliente</th>
+                        <th>Codice Fiscale</th>
+                        <th>Totale</th>
+                        <th>Tracc.</th>
+                        <th>Stato TS / Protocollo MEF</th>
+                        <th>Azioni</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var v in Coda)
+                    {
+                        var cfValido = !string.IsNullOrWhiteSpace(v.ClienteCodfis) && v.ClienteCodfis.Trim().Length == 16;
+                        var selezionabile = v.StatoTs is "DA_INVIARE" or "ERRORE_INVIO" or "ERRORE_RETE" && cfValido;
+                        <tr>
+                            <td>
+                                @if (selezionabile)
+                                {
+                                    <input type="checkbox" checked="@SelezionateIds.Contains(v.Id)" @onchange="e => ToggleSelezione(v.Id, (bool)(e.Value ?? false))" />
+                                }
+                            </td>
+                            <td><strong>@v.Numero/@v.Anno</strong></td>
+                            <td>@v.DataEmissione.ToString("dd/MM/yyyy")</td>
+                            <td>@v.ClienteNomeCompleto</td>
+                            <td style="color:@(cfValido ? "#111" : "#b91c1c"); font-weight:@(cfValido ? "400" : "700")">
+                                @(cfValido ? v.ClienteCodfis : "⚠️ CF MANCANTE")
+                            </td>
+                            <td>€ @v.TotaleDocumento.ToString("0.00")</td>
+                            <td>@(v.PagatoTracciabile ? "SI" : "NO")</td>
+                            <td>
+                                <strong>@v.StatoTs</strong> @(v.ProtocolloTs is not null ? $"[{v.ProtocolloTs}]" : "")
+                                @if (!string.IsNullOrWhiteSpace(v.EsitoDescrizioneTs))
+                                {
+                                    <div style="font-size:10px; color:#334155">@v.EsitoDescrizioneTs</div>
+                                }
+                            </td>
+                            <td style="display:flex; gap:4px">
+                                @if (!string.IsNullOrWhiteSpace(v.ProtocolloTs))
+                                {
+                                    <button class="btn-legacy" @onclick="() => VerificaEsito(v.Id)">🔄 Esito</button>
+                                }
+                                @if (v.HaRicevutaPdf)
+                                {
+                                    <button class="btn-legacy" style="background:#bbf7d0" @onclick="() => ScaricaPdf(v)">📄 PDF</button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

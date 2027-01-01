@@ -1,5 +1,5 @@
 <div class="modal-backdrop" @onclick="Chiudi">
-    <div class="modal-window" style="width:760px" @onclick:stopPropagation="true">
+    <div class="modal-window" style="width:780px" @onclick:stopPropagation="true">
         <div class="fascia-header">
             <span class="fascia-title" style="min-width:auto">⚙️ Impostazioni Fiscali Centro Ottico &amp; Sistema Tessera Sanitaria</span>
             <button class="btn-legacy" style="margin-left:auto" @onclick="Chiudi">Chiudi</button>
@@ -33,12 +33,40 @@
         </div>
 
         <div class="eye-box">
-            <div class="eye-box-title">Credenziali Sistema Tessera Sanitaria (730 Precompilato)</div>
+            <div class="eye-box-title">Connessione Telematica Sistema Tessera Sanitaria (SOAP / 730)</div>
             <div class="form-row">
+                <div class="field">
+                    <label>Ambiente MEF</label>
+                    <select @bind="StsAmbiente">
+                        <option value="COLLAUDO">🧪 Collaudo (Test MEF)</option>
+                        <option value="PRODUZIONE">🏥 Produzione (Reale)</option>
+                    </select>
+                </div>
+                <div class="field"><label>Username STS</label><input type="text" class="w-md" @bind="StsUsername" placeholder="Utente Fisconline/TS" /></div>
+                <div class="field"><label>Password STS</label><input type="password" class="w-md" @bind="StsPassword" /></div>
+                <div class="field"><label>Pincode STS</label><input type="password" class="w-md" @bind="StsPincode" /></div>
+            </div>
+            <div class="form-row" style="margin-top:4px">
                 <div class="field"><label>Cod. Regione</label><input type="text" class="w-sm" @bind="StsCodiceRegione" placeholder="es. 070" /></div>
                 <div class="field"><label>Cod. ASL</label><input type="text" class="w-sm" @bind="StsCodiceAsl" placeholder="es. 505" /></div>
                 <div class="field"><label>Cod. SSA</label><input type="text" class="w-md" @bind="StsCodiceSsa" /></div>
-                <div class="field"><label>Pincode STS</label><input type="password" class="w-md" @bind="StsPincode" /></div>
+                <span style="margin-left:auto; font-size:11px; color:#475569">Certificato RSA: <code>certs/SanitelCF@(StsAmbiente == "COLLAUDO" ? "_collaudo" : "").cer</code></span>
+            </div>
+            <div class="form-row" style="margin-top:4px; background:#eff6ff; padding:4px; border:1px solid #93c5fd">
+                <div class="field">
+                    <label>Schedulazione Automatica:</label>
+                    <select @bind="StsFrequenzaInvio">
+                        <option value="MANUALE">Solo Manuale (a richiesta)</option>
+                        <option value="GIORNALIERO">Ogni Giorno (chiusura cassa)</option>
+                        <option value="SETTIMANALE">Ogni Settimana (Venerdì)</option>
+                        <option value="MENSILE">Fine Mese (ultimo giorno)</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label>Ora Invio:</label>
+                    <input type="text" class="w-xs" maxlength="5" @bind="StsOraInvio" placeholder="20:30" />
+                </div>
+                <span style="margin-left:auto; font-size:11px; color:#1e3a8a">Invia automaticamente in lotto tutte le fatture <strong>DA_INVIARE</strong> con CF valido.</span>
             </div>
         </div>
 
