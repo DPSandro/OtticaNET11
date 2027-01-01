@@ -20,6 +20,9 @@ public sealed record ImpostazioniCentroDto
     public string? StsCodiceAsl { get; init; }
     public string? StsCodiceSsa { get; init; }
     public string? StsPincode { get; init; }
+    public string StsFrequenzaInvio { get; init; } = "MANUALE";
+    public string StsOraInvio { get; init; } = "20:30";
+
 }
 
 public sealed record RigaDocumentoDto
@@ -87,3 +90,22 @@ public sealed record EsitoInvioTsDto(
     string Messaggio,
     string? Protocollo,
     string TracciatoXmlGenerato);
+
+public sealed record VoceCodaTsDto
+{
+    public int Id { get; init; }
+    public int Codcli { get; init; }
+    public string ClienteNomeCompleto { get; init; } = "";
+    public string? ClienteCodfis { get; init; }
+    public int Numero { get; init; }
+    public int Anno { get; init; }
+    public DateOnly DataEmissione { get; init; }
+    public decimal TotaleDocumento { get; init; }
+    public bool PagatoTracciabile { get; init; }
+    public string StatoTs { get; init; } = "DA_INVIARE";
+    public string? ProtocolloTs { get; init; }
+    public string? EsitoDescrizioneTs { get; init; }
+    public bool HaRicevutaPdf { get; init; }
+}
+
+public sealed record InvioLottoTsRequest(List<int> DocumentoIds);

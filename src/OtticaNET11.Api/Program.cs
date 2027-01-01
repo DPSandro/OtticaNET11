@@ -9,6 +9,7 @@ using OtticaNET11.Api.Common.Security;
 using OtticaNET11.Api.Data;
 using OtticaNET11.Api.Features.Auth;
 using OtticaNET11.Api.Features.Clienti;
+using OtticaNET11.Api.Features.Contabilita;
 using OtticaNET11.Api.Features.Utenti;
 using OtticaNET11.Shared.Security;
 using Scalar.AspNetCore;
@@ -45,6 +46,7 @@ builder.Services.AddOpenApi(options =>
 builder.Services.AddSingleton<DbInitializer>();
 builder.Services.AddSingleton<JwtTokenGenerator>();
 builder.Services.AddHttpClient("MEF_STS");
+builder.Services.AddHostedService<TesseraSanitariaSchedulerService>();
 
 var jwtSecret = builder.Configuration["Jwt:Secret"]
     ?? throw new InvalidOperationException("Configurare 'Jwt:Secret' in User Secrets o variabili d'ambiente.");

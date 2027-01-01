@@ -38,6 +38,8 @@ public static class ContabilitaService
                 sts_codice_asl = @StsCodiceAsl,
                 sts_codice_ssa = @StsCodiceSsa,
                 sts_pincode = @StsPincode,
+                sts_frequenza_invio = @StsFrequenzaInvio,
+                sts_ora_invio = @StsOraInvio,
                 aggiornato_il = NOW()
             WHERE id = 1
             RETURNING *;

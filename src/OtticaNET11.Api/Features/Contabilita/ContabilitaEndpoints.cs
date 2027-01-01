@@ -42,6 +42,21 @@ public sealed class ContabilitaEndpoints : IEndpoint
             return xml is null ? Results.NotFound() : Results.Text(xml, "application/xml");
         });
 
+        group.MapGet("/coda-ts", async (NpgsqlDataSource ds, CancellationToken ct) =>
+            Results.Ok(await TesseraSanitariaWorkflowService.GetCodaTsAsync(ds, ct)))
+            .RequireAuthorization(PolicyNames.SoloTitolare);
+
+        group.MapPost("/invia-lotto-ts", async (InvioLottoTsRequest req, IHttpClientFactory httpFactory, NpgsqlDataSource ds, CancellationToken ct) =>
+        {
+            if (req.DocumentoIds.Count == 0)
+                return Results.BadRequest(new { Message = "Selezionare almeno un documento." });
+
+            using var http = httpFactory.CreateClient("MEF_STS");
+            var esito = await TesseraSanitariaWorkflowService.TrasmettiLottoAsync(ds, http, req.DocumentoIds, ct);
+            return esito is null ? Results.NotFound() : Results.Ok(esito);
+        })
+        .RequireAuthorization(PolicyNames.SoloTitolare);
+
         group.MapPost("/documenti/{id:int}/invia-ts", async (int id, IHttpClientFactory httpFactory, NpgsqlDataSource ds, CancellationToken ct) =>
         {
             using var http = httpFactory.CreateClient("MEF_STS");
