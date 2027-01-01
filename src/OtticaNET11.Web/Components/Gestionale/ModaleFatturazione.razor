@@ -92,7 +92,7 @@
         <div class="table-scroll" style="max-height:170px">
             <table class="legacy-table">
                 <thead>
-                    <tr><th>N°/Anno</th><th>Data</th><th>Tipo</th><th>Totale</th><th>Stato SDI</th><th>Stato TS 730</th><th>Azioni</th></tr>
+                    <tr><th>N°/Anno</th><th>Data</th><th>Tipo</th><th>Totale</th><th>Stato TS / SDI</th><th>Azioni Telematiche</th></tr>
                 </thead>
                 <tbody>
                     @foreach (var d in Storico)
@@ -102,16 +102,30 @@
                             <td>@d.DataEmissione.ToString("dd/MM/yyyy")</td>
                             <td>@(d.TipoDocumento == "FATTURA_ELETTRONICA_SDI" ? "Elettronica SDI" : "Sanitaria TS")</td>
                             <td>€ @d.TotaleDocumento.ToString("0.00")</td>
-                            <td>@d.StatoSdi</td>
-                            <td>@d.StatoTs @(d.ProtocolloTs is not null ? $"({d.ProtocolloTs})" : "")</td>
-                            <td style="display:flex; gap:4px">
+                            <td>
+                                @(d.TipoDocumento == "FATTURA_ELETTRONICA_SDI" ? d.StatoSdi : d.StatoTs)
+                                @(d.ProtocolloTs is not null ? $" [{d.ProtocolloTs}]" : "")
+                                @if (!string.IsNullOrWhiteSpace(d.EsitoDescrizioneTs))
+                                {
+                                    <div style="font-size:10px; color:#334155">@d.EsitoDescrizioneTs</div>
+                                }
+                            </td>
+                            <td style="display:flex; gap:4px; flex-wrap:wrap">
                                 @if (d.TipoDocumento == "FATTURA_ELETTRONICA_SDI")
                                 {
                                     <button class="btn-legacy" @onclick="() => ScaricaXmlSdi(d)">📥 XML SDI</button>
                                 }
                                 else if (d.StatoTs != "OPPOSIZIONE")
                                 {
-                                    <button class="btn-legacy" @onclick="() => InviaTs(d)">🏥 Tracciato 730</button>
+                                    <button class="btn-legacy" @onclick="() => InviaTs(d)">🏥 Invia MEF</button>
+                                    @if (!string.IsNullOrWhiteSpace(d.ProtocolloTs))
+                                    {
+                                        <button class="btn-legacy" @onclick="() => VerificaEsitoTs(d)">🔄 Esito</button>
+                                    }
+                                    @if (d.HaRicevutaPdf)
+                                    {
+                                        <button class="btn-legacy" style="background:#bbf7d0" @onclick="() => ScaricaRicevutaPdf(d)">📄 Ricevuta PDF</button>
+                                    }
                                 }
                             </td>
                         </tr>

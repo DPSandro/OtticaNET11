@@ -104,5 +104,26 @@ public partial class ModaleFatturazione
         }
     }
 
+    private async Task VerificaEsitoTs(DocumentoFiscaleDto d)
+    {
+        var esito = await Api.VerificaEsitoTs730Async(d.Id);
+        if (esito is not null)
+        {
+            Storico = await Api.GetDocumentiClienteAsync(Cliente.Codcli);
+            await OnNotifica.InvokeAsync(esito.Messaggio);
+        }
+    }
+
+    private async Task ScaricaRicevutaPdf(DocumentoFiscaleDto d)
+    {
+        var bytes = await Api.ScaricaRicevutaTsPdfAsync(d.Id);
+        if (bytes is not null)
+        {
+            var b64 = Convert.ToBase64String(bytes);
+            try { await JS.InvokeVoidAsync("otticaDownloadBase64Pdf", $"Ricevuta_MEF_{d.Anno}_{d.Numero:00000}.pdf", b64); } catch { }
+            await OnNotifica.InvokeAsync("📄 Ricevuta ufficiale PDF scaricata.");
+        }
+    }
+
     private Task Chiudi() => OnChiuso.InvokeAsync();
 }

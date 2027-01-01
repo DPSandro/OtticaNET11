@@ -32,6 +32,12 @@
             a.click();
             URL.revokeObjectURL(url);
         };
+        window.otticaDownloadBase64Pdf = function (filename, base64) {
+            const a = document.createElement('a');
+            a.href = 'data:application/pdf;base64,' + base64;
+            a.download = filename;
+            a.click();
+        };
         window.otticaInitSignaturePad = function (canvasId) {
             const canvas = document.getElementById(canvasId);
             if (!canvas) return;
